@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JoJo card battle trial</title>
+<meta name="claude:search" content="A playable prototype of a four-stage trading card battle. Your seven-card deck from the main menu faces a rival deck on a moonlit rooftop arena: three 2-vs-2 tag-team stages, then a final duel between each deck's heavily buffed seventh card. Each card has an attack, a guard and a signature Stand move with its own animation, from fist barrages and time stop to a shattering boulder, spinning nails and lightning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&text=%E3%83%89%E3%83%83%E3%82%B4%E3%83%B3%E3%82%BA&display=swap" rel="stylesheet">
+<style>
+/* VOICE a showdown: loud, theatrical, comic-book drama, still easy to read
+   IDEA a tabletop duel played on a rooftop stage under a blood moon
+   PICTURE the arena itself: storm sky, huge moon, tower skyline, glowing duel circle, two foil cards facing off
+   COLOUR night crimson and violet sky, each card keeps its own foil palette, white type
+   TYPE Anton for names, numbers and hit bursts, Archivo for buttons and the log
+   LAYOUT top bar, cards left and right with VS between, moves and log below; cards shrink side by side on phones */
+:root{color-scheme:dark;--ink:#fff;--sky1:#1a0716;--sky2:#4a0d24;--sky3:#7a1636;--panel:rgba(14,6,18,.8)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;background:#0b0410}
+button{font:inherit;color:inherit}
+
+/* ---------- arena ---------- */
+.arena{position:relative;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;overflow:clip;isolation:isolate;transition:filter .5s}
+.sky{position:absolute;inset:0;z-index:-5;background:radial-gradient(ellipse 120% 70% at 50% 110%,#ff4d4d33 0%,transparent 60%),linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 45%,var(--sky3) 72%,#2a0a1c 100%)}
+.rays{position:absolute;left:50%;top:30%;width:220vmax;height:220vmax;translate:-50% -50%;z-index:-4;background:repeating-conic-gradient(from 0deg,rgba(255,180,120,.07) 0 4deg,transparent 4deg 14deg);animation:spin 90s linear infinite;mask:radial-gradient(circle,#000 0%,transparent 55%)}
+.moon{position:absolute;left:50%;top:clamp(40px,12vh,120px);width:clamp(160px,30vw,340px);aspect-ratio:1;translate:-50% 0;z-index:-3;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fff3e0 0%,#ffc9a0 40%,#ff7a5c 75%,#c2324a 100%);box-shadow:0 0 80px 20px #ff6a5c66,0 0 220px 60px #ff3b5c33}
+.moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 60%,#d9584a55 0 9%,transparent 10%),radial-gradient(circle at 62% 30%,#d9584a44 0 7%,transparent 8%),radial-gradient(circle at 70% 70%,#d9584a3a 0 12%,transparent 13%)}
+.clouds{position:absolute;inset:0;z-index:-3;background:radial-gradient(ellipse 40% 8% at 20% 30%,#2a0a1ccc,transparent 70%),radial-gradient(ellipse 35% 6% at 78% 22%,#2a0a1cbb,transparent 70%),radial-gradient(ellipse 50% 7% at 55% 44%,#3a0c22aa,transparent 70%);animation:drift 40s linear infinite alternate}
+.skyline{position:absolute;left:0;right:0;bottom:0;height:62%;z-index:-2;width:100%}
+.floor{position:absolute;left:50%;bottom:-18%;width:min(1400px,180vw);height:52%;translate:-50% 0;z-index:-1;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#ff5f7a40 0%,#8b5cff22 35%,transparent 65%),repeating-radial-gradient(ellipse at 50% 40%,transparent 0 38px,#ffb4c533 39px 41px);box-shadow:inset 0 0 0 2px #ffb4c533}
+.motes{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.motes i{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffd2a8;box-shadow:0 0 8px #ff9a6a;opacity:.8;animation:rise linear infinite}
+@keyframes spin{to{rotate:360deg}}
+@keyframes drift{to{translate:6% 0}}
+@keyframes rise{to{transform:translateY(-105vh);opacity:0}}
+
+/* ---------- top bar ---------- */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px);background:linear-gradient(180deg,#0b0410cc,transparent)}
+.bar h1{margin:0;font:400 clamp(20px,3.4vw,30px)/1.05 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 #000,0 0 18px #ff5f7a}
+.bar-r{display:flex;gap:8px;align-items:center}
+.round,.newbtn{font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid #ffffff22;white-space:nowrap}
+.newbtn{cursor:pointer;min-height:36px}.newbtn:hover{background:#2a0a1c}.newbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* ---------- stage ---------- */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:clamp(6px,2vw,28px);padding:8px max(3vw,10px) 4px}
+.side{display:grid;gap:10px;justify-items:center;width:100%;max-width:290px;position:relative}
+.vs{font:400 clamp(30px,6vw,64px)/1 Anton,Impact,sans-serif;font-style:italic;color:#fff;text-shadow:3px 3px 0 #c2324a,6px 6px 0 #000;transform:rotate(-8deg)}
+.turn{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#fff;color:#1a0716;opacity:0;transition:opacity .2s}
+.side.active .turn{opacity:1}
+
+/* card, same build as the single-card artifacts; palette comes from CSS variables per fighter */
+.card{--rx:0deg;--ry:0deg;width:100%;aspect-ratio:5/7;border-radius:16px;padding:9px;position:relative;background:conic-gradient(from 200deg,var(--frame));transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .2s,box-shadow .3s;box-shadow:0 26px 50px -18px #000}
+.side.active .card{box-shadow:0 26px 50px -18px #000,0 0 50px 4px var(--glow)}
+.face{position:absolute;inset:9px;border-radius:9px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(160deg,var(--face))}
+.face::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 12px,rgba(255,255,255,.16) 12px 14px);mix-blend-mode:overlay;pointer-events:none}
+.top,.bot{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 9px;font-weight:700;font-size:clamp(9px,1.2vw,12px);color:var(--dk);background:var(--bar)}
+.gem{width:14px;height:14px;transform:rotate(45deg);border-radius:3px;background:linear-gradient(135deg,var(--gem));box-shadow:0 0 0 2px var(--dk)}
+.body{position:relative;z-index:1;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:6px;padding:7px 7px 6px;min-height:0}
+.art{position:relative;border-radius:6px;overflow:hidden;border:2px solid var(--dk);min-height:0;background:#0004}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos)}
+.name{margin:0;padding:4px 6px;border-radius:6px;background:var(--dk);text-align:center;font:400 clamp(12px,1.9vw,20px)/1.05 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 10px var(--nglow)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.stat{border-radius:6px;background:rgba(255,255,255,.72);border:2px solid var(--dk);padding:2px 1px 3px;text-align:center;color:var(--dk)}
+.stat span{display:block;font-size:clamp(8px,1vw,10px);font-weight:700;line-height:1.2}
+.stat strong{display:block;font:400 clamp(13px,1.9vw,19px)/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.tag{background:var(--dk);border-radius:5px;padding:4px 7px 3px;line-height:1}
+.shiny{font:400 clamp(10px,1.4vw,14px)/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(100deg,var(--shiny));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+
+/* hud under each card */
+.hud{width:100%;display:grid;gap:6px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid #ffffff1f;backdrop-filter:blur(4px)}
+.hprow{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:700;font-size:13px}
+.hprow b{font:400 18px/1 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.hp{height:12px;border-radius:999px;background:#ffffff1a;overflow:hidden;position:relative}
+.hp i{position:absolute;inset:0 auto 0 0;border-radius:inherit;transition:width .5s ease-out}
+.hp .lag{background:#fff6;transition:width 1s .35s ease-out}
+.hp .fill{background:linear-gradient(90deg,var(--glow),#fff)}
+.hp.low .fill{background:linear-gradient(90deg,#ff2d2d,#ff7a5c)}
+.en{display:grid;grid-template-columns:auto repeat(10,minmax(0,1fr));gap:3px;align-items:center;font-size:12px;font-weight:700}
+.en span{margin-right:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.en i{height:9px;border-radius:2px;background:#ffffff1f;transform:skewX(-20deg);transition:background .3s,box-shadow .3s}
+.en i.on{background:var(--glow);box-shadow:0 0 6px var(--glow)}
+.badges{display:flex;gap:4px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#ffffff22;white-space:nowrap}
+
+/* hit effects */
+.hit{animation:hit .45s}
+@keyframes hit{20%{translate:-10px 0;filter:brightness(2.2) saturate(0)}40%{translate:8px 0}60%{translate:-5px 0}80%{translate:3px 0}}
+.lunge-r{animation:lr .4s}.lunge-l{animation:ll .4s}
+@keyframes lr{50%{translate:28px -6px}}@keyframes ll{50%{translate:-28px -6px}}
+.dmg{position:absolute;top:30%;left:50%;translate:-50% 0;z-index:5;pointer-events:none;font:400 clamp(28px,4.6vw,50px)/1 Anton,Impact,sans-serif;color:#fff;-webkit-text-stroke:2px #000;text-shadow:3px 3px 0 #000;white-space:nowrap;animation:pop 1.1s ease-out forwards}
+.dmg.miss{color:#9fe8ff}.dmg.good{color:#7dffb0}.dmg.gold{color:#ffd23b}
+@keyframes pop{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.2);opacity:1}100%{transform:translateY(-70px) scale(1);opacity:0}}
+.burst{position:absolute;left:50%;top:44%;z-index:8;pointer-events:none;translate:-50% -50%;font:400 clamp(38px,8.5vw,104px)/.9 Anton,Impact,sans-serif;font-style:italic;text-align:center;white-space:nowrap;color:var(--c);-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #000;animation:burst 1.4s ease-out forwards}
+@keyframes burst{0%{transform:scale(.3) rotate(-12deg);opacity:0}15%{transform:scale(1.1) rotate(-6deg);opacity:1}75%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:scale(1.3) rotate(-6deg);opacity:0}}
+.arena.timestop{filter:invert(1) hue-rotate(180deg) saturate(.6)}
+.flash{position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--c,#fff);animation:flash .4s forwards}
+@keyframes flash{from{opacity:.6}to{opacity:0}}
+.fx{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;overflow:visible}
+.bolt{fill:none;stroke-linejoin:round;stroke-linecap:round;animation:boltfade .45s ease-out forwards}
+@keyframes boltfade{0%{opacity:1}60%{opacity:1}100%{opacity:0}}
+.thread{fill:none;stroke-linecap:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .35s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.bubble{position:absolute;z-index:7;pointer-events:none;border-radius:50%;translate:-50% -50%;
+  background:radial-gradient(circle at 32% 28%,#fff 0 9%,transparent 14%),radial-gradient(circle,transparent 52%,#ffffff66 70%,#ffffffcc 100%),conic-gradient(from 0deg,#ff6bbf88,#ffd23b88,#7dffb088,#3bd5ff88,#8b5cff88,#ff6bbf88);box-shadow:0 0 14px #bfe8ffaa}
+.aura{position:absolute;inset:-8px;z-index:3;border-radius:22px;padding:10px;pointer-events:none;background:conic-gradient(from var(--a,0deg),#ffd23b,#ff8ab3,#fff6d6,#e0306f,#ffd23b);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);box-shadow:0 0 30px #ffd23b;animation:aura 2.4s linear infinite}
+.arena.frozen{filter:grayscale(1) contrast(1.15) brightness(.75)}
+.top-fx{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
+.speed{position:fixed;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at var(--x) var(--y),var(--c) 0 1.2deg,transparent 1.2deg 5deg);-webkit-mask:radial-gradient(circle at var(--x) var(--y),transparent 0 12%,#000 45%);mask:radial-gradient(circle at var(--x) var(--y),transparent 0 12%,#000 45%);animation:speed 1.7s ease-out forwards}
+@keyframes speed{0%{opacity:0}12%{opacity:.55}80%{opacity:.45}100%{opacity:0}}
+.fistw{position:fixed;left:0;top:0;width:var(--fw);height:calc(var(--fw)*.77);pointer-events:none}
+.fistw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 6px var(--glow))}
+.fistw .streak{position:absolute;right:55%;top:18%;height:64%;width:260%;border-radius:999px;background:linear-gradient(90deg,transparent,var(--skin));opacity:.55}
+.sfx{position:fixed;pointer-events:none;font:900 clamp(34px,5.4vw,64px)/1 'Noto Sans JP',Anton,sans-serif;color:#ff7a1a;-webkit-text-stroke:2px #2a0a05;paint-order:stroke fill;text-shadow:3px 3px 0 #2a0a05;translate:-50% -50%;animation:sfx .6s ease-out forwards}
+@keyframes sfx{0%{transform:scale(.2) rotate(var(--r));opacity:0}25%{transform:scale(1.15) rotate(var(--r));opacity:1}100%{transform:scale(1) rotate(var(--r));opacity:0}}
+.say{position:fixed;pointer-events:none;padding:10px 14px;background:#fff;color:#111;border:3px solid #111;border-radius:6px;font:400 clamp(16px,2.4vw,26px)/1.05 Anton,Impact,sans-serif;letter-spacing:.02em;white-space:pre;text-align:center;box-shadow:5px 5px 0 #111;translate:-50% -100%;animation:saybox 1.9s ease-out forwards}
+@keyframes saybox{0%{transform:scale(.3) rotate(-4deg);opacity:0}10%{transform:scale(1.08) rotate(-4deg);opacity:1}85%{transform:scale(1) rotate(-4deg);opacity:1}100%{transform:scale(1) rotate(-4deg);opacity:0}}
+.chunk{position:fixed;left:0;top:0;pointer-events:none;overflow:visible;transition:filter .35s}
+.chunk .tint{fill:#3bb8ff;opacity:0;mix-blend-mode:screen;transition:opacity .3s}.chunk.blue .tint{opacity:.35}
+.chunk.blue{animation:cdglow .5s ease-in-out infinite alternate}
+@keyframes cdglow{from{filter:drop-shadow(0 0 5px #9fe8ff) drop-shadow(0 0 14px #2f8bff)}to{filter:drop-shadow(0 0 9px #cff6ff) drop-shadow(0 0 28px #3bb8ff)}}
+.crack{fill:none;stroke:#2a1205;stroke-width:3;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;animation:draw .3s ease-out forwards}
+.spark{position:fixed;width:10px;height:10px;pointer-events:none;background:#cff6ff;box-shadow:0 0 10px #3bb8ff;transform:rotate(45deg);animation:spark .8s ease-out forwards}
+@keyframes spark{from{opacity:1;translate:0 0}to{opacity:0;translate:var(--dx) var(--dy)}}
+.dust{position:fixed;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#e8c08acc,#b9733a00 70%);translate:-50% -50%;animation:dust .7s ease-out forwards}
+@keyframes dust{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+.nail{position:fixed;left:0;top:0;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);pointer-events:none}
+.nail i{position:absolute;inset:0;border-radius:50%;transform:scaleY(.6);background:radial-gradient(circle,#e9fbff 0 18%,#7fe3ff 30%,#2fb3ff 52%,transparent 54%),repeating-conic-gradient(from 0deg,#bff1ff 0 14deg,transparent 14deg 40deg);box-shadow:0 0 14px #3bd5ff,0 0 30px #1f8bff;animation:nailspin .12s linear infinite}
+.nail b{position:absolute;inset:-35%;border-radius:50%;transform:scaleY(.6);border:3px solid #bff1ffcc;border-left-color:transparent;border-bottom-color:transparent;animation:nailspin .2s linear infinite reverse}
+@keyframes nailspin{to{rotate:360deg}}
+.nail u{position:absolute;right:50%;top:35%;height:30%;width:320%;border-radius:999px;background:linear-gradient(90deg,transparent,#7fe3ffcc);filter:blur(1px)}
+.ring{position:fixed;border-radius:50%;pointer-events:none;border:3px solid #9fe8ff;translate:-50% -50%;animation:ring .35s ease-out forwards}
+@keyframes ring{from{width:6px;height:6px;opacity:1}to{width:70px;height:70px;opacity:0}}
+.card.twist{animation:twist 2.2s cubic-bezier(.5,0,.5,1) forwards;overflow:hidden}
+@keyframes twist{0%{transform:none;border-radius:16px}25%{transform:rotate(200deg) scale(.85,.7) skewX(20deg);border-radius:30%}55%{transform:rotate(620deg) scale(.5);border-radius:50%;filter:hue-rotate(90deg) saturate(1.6)}80%{transform:rotate(1000deg) scale(.32);border-radius:50%;filter:hue-rotate(200deg) blur(1px) brightness(1.4)}92%{transform:rotate(1080deg) scale(.3);border-radius:50%}100%{transform:rotate(1080deg) scale(.3);border-radius:50%;filter:blur(2px) brightness(2);opacity:.6}}
+.card.untwist{animation:untwist .5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes untwist{from{transform:scale(.3) rotate(-30deg);border-radius:50%;opacity:.6}to{transform:none;border-radius:16px;opacity:1}}
+.spiral{position:fixed;pointer-events:none;border-radius:50%;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,#ffd23b 0 10deg,#6b4fd1 10deg 22deg,#e6ecff 22deg 26deg,#1f2a7a 26deg 40deg);-webkit-mask:radial-gradient(circle,transparent 0 8%,#000 30%,#000 55%,transparent 72%);mask:radial-gradient(circle,transparent 0 8%,#000 30%,#000 55%,transparent 72%);animation:spiral 2.4s ease-in forwards}
+@keyframes spiral{0%{transform:scale(1.6) rotate(0);opacity:0}15%{opacity:.85}85%{transform:scale(.45) rotate(-1440deg);opacity:.9}100%{transform:scale(.1) rotate(-1800deg);opacity:0}}
+.side{max-width:262px}
+.bench{display:flex;gap:6px;width:100%;min-height:0}
+.bench:empty{display:none}
+.mini{flex:1;display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:var(--panel);border:1px solid #ffffff1f;font-size:12px;line-height:1.25}
+.mini img{width:34px;height:34px;flex:none;border-radius:7px;object-fit:cover}
+.mini span{display:grid;gap:2px;flex:1;min-width:0}.mini b{font:400 14px/1 Anton,Impact,sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini em{font-style:normal;opacity:.8;white-space:nowrap}
+.mini .bar2{display:block;height:5px;border-radius:9px;background:#ffffff22;overflow:hidden}.mini .bar2 i{display:block;height:100%;background:#7dffb0;border-radius:inherit}
+.mini.ko{opacity:.45;filter:grayscale(1)}
+.card.down{transition:transform .6s,filter .6s,opacity .6s;transform:translateY(20px) rotate(-10deg) scale(.9);filter:grayscale(1) brightness(.5);opacity:.4}
+.tagin{animation:tagin .5s cubic-bezier(.2,1.4,.4,1)}
+.card.flipout{transition:transform .32s ease-in;transform:perspective(900px) rotateY(90deg)}
+.flipin{animation:flipin .45s ease-out}
+@keyframes flipin{from{transform:perspective(900px) rotateY(-90deg)}}
+@keyframes tagin{from{transform:translateY(-40px) scale(.7);opacity:0}}
+.card.buffed{box-shadow:0 26px 50px -18px #000,0 0 34px 6px #ff4d3d,0 0 70px 10px #ffd23b88}
+.card.buffed .stat strong{color:#b4170c}
+.card.buffed .top span:first-child{color:#b4170c}
+.banner{position:fixed;left:50%;top:42%;translate:-50% -50%;display:grid;gap:6px;justify-items:center;padding:14px 34px;pointer-events:none;text-align:center;background:linear-gradient(90deg,transparent,#0b0410ee 15%,#0b0410ee 85%,transparent);width:min(900px,100vw);animation:banner 1.8s ease-out forwards}
+.banner b{font:400 clamp(40px,8vw,92px)/1 Anton,Impact,sans-serif;font-style:italic;letter-spacing:.04em;color:#ffd23b;-webkit-text-stroke:2px #000;text-shadow:5px 5px 0 #000,0 0 30px #ff5f7a}
+.banner small{font-weight:700;font-size:clamp(14px,1.8vw,18px)}
+@keyframes banner{0%{opacity:0;transform:scaleX(.3)}12%{opacity:1;transform:scaleX(1)}82%{opacity:1}100%{opacity:0}}
+.lhead{font:400 20px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.lineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lstage{display:grid;gap:6px;align-content:start;padding:8px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a}
+.lstage>span{font-weight:700;font-size:13px}
+.lstage.fin{background:linear-gradient(160deg,#ff4d3d33,#ffd23b22);border-color:#ffd23b66}
+.lstage.fin>span{color:#ffd23b}
+.lcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lc .card{border-radius:8px;padding:4px}.lc .face{inset:4px;border-radius:5px}
+.lc .top,.lc .bot,.lc .stats{display:none}.lc .face{grid-template-rows:minmax(0,1fr)}.lc .body{padding:3px;gap:3px;grid-template-rows:minmax(0,1fr) auto}
+.lc .name{font-size:10px;padding:2px 3px;letter-spacing:0}
+.lc .card.buffed{box-shadow:0 0 14px 3px #ff4d3d}
+.scoreline{font:400 clamp(22px,3vw,30px)/1 Anton,Impact,sans-serif;letter-spacing:.04em;color:#ffd23b}
+a.big{display:inline-grid;place-items:center;text-decoration:none}
+@media(max-width:720px){.lineup{grid-template-columns:repeat(2,minmax(0,1fr))}.mini em{display:none}.mini img{width:26px;height:26px}}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mode{border:0;cursor:pointer;text-align:start;display:grid;gap:6px;padding:20px;border-radius:16px;background:linear-gradient(140deg,#3a0d26,#1e0c32);box-shadow:inset 0 0 0 2px #ffffff2a,0 8px 0 #000;transition:transform .15s,box-shadow .15s}
+.mode b{font:400 clamp(26px,4vw,40px)/1 Anton,Impact,sans-serif;font-style:italic;text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(95deg,#fff,#ffd23b 40%,#ff6bbf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mode span{font-size:15px;opacity:.88}
+.mode:hover,.mode:focus-visible{transform:translateY(-3px);box-shadow:inset 0 0 0 2px #ffd23b,0 11px 0 #000;outline:none}
+@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes aura{to{--a:360deg}}
+
+/* ---------- moves ---------- */
+.dock{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;padding:10px max(4vw,14px) 16px;background:linear-gradient(0deg,#0b0410f2 40%,transparent)}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr));gap:10px;align-content:start}
+.act[hidden]{display:none}
+.act{min-height:68px;border:0;border-radius:12px;padding:8px 10px;cursor:pointer;text-align:start;display:grid;gap:2px;align-content:start;background:#1e0c22;box-shadow:inset 0 0 0 2px #ffffff26,0 6px 0 #000;transition:transform .1s,box-shadow .1s,opacity .2s}
+.act b{font:400 19px/1.05 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.act small{font-size:13px;opacity:.85;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.act .cost{font-weight:700}
+.act:hover:not(:disabled){transform:translateY(-2px);box-shadow:inset 0 0 0 2px #fff8,0 8px 0 #000}
+.act:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 0 0 2px #fff8,0 2px 0 #000}
+.act:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.act:disabled{opacity:.4;cursor:not-allowed}
+.act.sp{background:linear-gradient(135deg,var(--glow),#fff);color:#140612}
+.log{margin:0;padding:10px 12px;list-style:none;border-radius:12px;background:var(--panel);border:1px solid #ffffff1f;height:150px;overflow-y:auto;font-size:14px;display:flex;flex-direction:column-reverse;gap:4px}
+.log li{line-height:1.35}
+.log .p{color:var(--pc)}.log .c{color:var(--cc)}.log .sys{color:#ffffffaa}
+
+/* ---------- picker ---------- */
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#0b0410d9;backdrop-filter:blur(6px);overflow-y:auto}
+.overlay[hidden]{display:none}
+.modal{width:min(980px,100%);display:grid;gap:14px;padding:clamp(16px,3vw,28px);border-radius:20px;background:linear-gradient(160deg,#2a0a1c,#14061a);border:1px solid #ffffff2a;box-shadow:0 30px 80px #000}
+.modal h2{margin:0;font:400 clamp(28px,5vw,44px)/1.05 Anton,Impact,sans-serif;text-transform:uppercase;text-wrap:balance;text-shadow:0 0 20px #ff5f7a;text-align:center}
+.modal p{margin:0;opacity:.88;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pick{border:0;padding:0;cursor:pointer;border-radius:14px;background:none;text-align:start;display:grid;gap:6px;transition:transform .15s}
+.pick:hover{transform:translateY(-4px)}
+.pick:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pick .card{border-radius:12px;padding:6px}.pick .face{inset:6px}.pick .name{font-size:clamp(10px,1.15vw,13px);letter-spacing:0}
+.pick .info{font-size:13px;line-height:1.3;padding:0 2px}
+.pick .info b{display:block;font:400 16px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.pick .info em{font-style:normal;color:#ffd98a}
+.pick.soon .info em{color:#ffffff99}
+.pick[disabled]{opacity:.35;cursor:not-allowed;transform:none}
+.rowbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.big{min-height:52px;padding:0 22px;border:0;border-radius:12px;cursor:pointer;font:400 19px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#1a0716;background:linear-gradient(135deg,#ffd23b,#ff7ad9);box-shadow:0 6px 0 #000}
+.big.ghost{background:#ffffff1a;color:#fff;box-shadow:inset 0 0 0 2px #ffffff44,0 6px 0 #000}
+.big:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rules{margin:0;padding:10px 14px 10px 30px;border-radius:12px;background:#ffffff0d;font-size:15px;display:grid;gap:3px}
+
+@media(max-width:720px){.dock{grid-template-columns:minmax(0,1fr)}.log{height:110px}.stage{gap:4px}.vs{font-size:28px}.grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.pick .info{font-size:12px}}
+@media(max-width:480px){.act{min-height:62px;padding:6px 8px}.act b{font-size:15px}.act small{font-size:12px}.hud{padding:6px 7px}.hprow{font-size:11px}.hprow b{font-size:15px}.card{padding:6px;border-radius:12px}.face{inset:6px}.bar h1{font-size:18px}.round{display:none}}
+@media(prefers-reduced-motion:reduce){.rays,.clouds,.motes i,.shiny,.aura{animation:none}.hit,.lunge-r,.lunge-l{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<main class="arena" id="arena">
+  <div class="sky"></div>
+  <div class="rays" aria-hidden="true"></div>
+  <div class="moon" aria-hidden="true"></div>
+  <div class="clouds" aria-hidden="true"></div>
+  <svg class="skyline" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0d26"/><stop offset="1" stop-color="#1e0716"/></linearGradient>
+      <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160511"/><stop offset="1" stop-color="#07020a"/></linearGradient>
+      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7a5c" stop-opacity="0"/><stop offset=".5" stop-color="#ff9a7a" stop-opacity=".7"/><stop offset="1" stop-color="#ff7a5c" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path fill="url(#far)" d="M0 330h60v-50h30v-30h20v30h40v60h50v-90l20-30 20 30v90h60v-40h80v-60h16v-40h8v40h16v60h70v-30h40v-70a40 40 0 0 1 80 0v70h50v30h60v-80h30v-20h20v20h30v80h70v-50h60v-30h20v30h50v60h60v-40h70V500H0z"/>
+    <g fill="url(#near)">
+      <path d="M0 400h90v-60h40v-30h10v-40h6v40h10v30h40v60h40V500H0z"/>
+      <path d="M260 420v-90h20v-50l30-60 30 60v50h20v90z"/>
+      <path d="M400 430v-40h60v-30h80v70z"/>
+      <path d="M760 430v-70h50v-40a40 40 0 0 1 80 0v40h50v70z"/>
+      <path d="M980 410v-110h20v-40l26-70 26 70v40h20v110z"/>
+      <path d="M1080 420v-50h120v50z"/>
+      <rect x="0" y="430" width="1200" height="70"/>
+    </g>
+    <circle cx="1026" cy="255" r="11" fill="#ffcf8a" opacity=".85"/>
+    <circle cx="310" cy="300" r="6" fill="#ffcf8a" opacity=".7"/>
+    <g fill="#ffcf8a" opacity=".55"><rect x="110" y="360" width="6" height="10"/><rect x="128" y="380" width="6" height="10"/><rect x="820" y="370" width="6" height="10"/><rect x="842" y="390" width="6" height="10"/><rect x="1000" y="330" width="6" height="10"/><rect x="1040" y="350" width="6" height="10"/></g>
+    <rect x="0" y="429" width="1200" height="2" fill="url(#rim)"/>
+  </svg>
+  <div class="floor" aria-hidden="true"></div>
+  <div class="motes" id="motes" aria-hidden="true"></div>
+
+  <header class="bar">
+    <h1>Rooftop duel</h1>
+    <div class="bar-r"><span class="round" id="score">You 0 · Rival 0</span><span class="round" id="round">Stage 1</span><button class="newbtn" id="newBtn">New match</button></div>
+  </header>
+
+  <section class="stage" id="stage"></section>
+
+  <section class="dock">
+    <div class="actions">
+      <button class="act" id="aStrike"><b>Attack</b><small id="sStrike">Normal hit</small></button>
+      <button class="act" id="aGuard"><b>Guard</b><small>Halve damage until your next turn, +1 energy</small></button>
+      <button class="act sp" id="aSpecial"><b id="spName">Signature</b><small id="spDesc"></small></button>
+      <button class="act" id="aTag"><b>Tag</b><small id="tagDesc">Swap with your partner</small></button>
+      <button class="act sp" id="aSpecial2" hidden><b id="spName2">Signature</b><small id="spDesc2"></small></button>
+    </div>
+    <ol class="log" id="log" aria-live="polite"></ol>
+  </section>
+  <svg class="fx" id="fx" aria-hidden="true"></svg>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="fist" viewBox="0 0 60 46">
+    <g stroke="#140612" stroke-width="2" stroke-linejoin="round">
+      <rect x="0" y="12" width="16" height="22" rx="4" style="fill:var(--cuff)"/>
+      <rect x="10" y="5" width="34" height="36" rx="11"/>
+      <rect x="28" y="3" width="28" height="10" rx="5"/>
+      <rect x="30" y="12" width="28" height="10" rx="5"/>
+      <rect x="30" y="21" width="27" height="10" rx="5"/>
+      <rect x="28" y="30" width="25" height="10" rx="5"/>
+      <rect x="14" y="34" width="28" height="10" rx="5"/>
+    </g>
+    <g style="fill:var(--hl)" opacity=".85"><circle cx="51" cy="7" r="2"/><circle cx="53" cy="16" r="2"/><circle cx="52" cy="25" r="2"/><circle cx="48" cy="34" r="2"/></g>
+  </symbol>
+  <linearGradient id="sand" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f0c88c"/><stop offset=".5" stop-color="#c78a52"/><stop offset="1" stop-color="#8a5028"/></linearGradient>
+  <radialGradient id="shade" cx=".3" cy=".25" r=".85"><stop offset="0" stop-color="#fff3d6" stop-opacity=".55"/><stop offset=".45" stop-color="#fff3d6" stop-opacity="0"/><stop offset=".8" stop-color="#3a1a08" stop-opacity=".25"/><stop offset="1" stop-color="#2a1205" stop-opacity=".6"/></radialGradient>
+  <pattern id="grit" width="26" height="22" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r="1.6" fill="#6e3b1c" opacity=".5"/><circle cx="17" cy="3" r="1" fill="#fff0d0" opacity=".5"/><circle cx="12" cy="14" r="2.2" fill="#7a4321" opacity=".35"/><circle cx="22" cy="18" r="1.2" fill="#5a2e14" opacity=".5"/><circle cx="6" cy="19" r="1" fill="#fff0d0" opacity=".4"/></pattern>
+  <pattern id="strata" width="200" height="160" patternUnits="userSpaceOnUse"><path d="M10 52 Q60 44 110 56 T196 50" fill="none" stroke="#8a5028" stroke-width="1.6" opacity=".45"/><path d="M8 104 Q70 96 130 108 T198 100" fill="none" stroke="#8a5028" stroke-width="1.6" opacity=".4"/><path d="M60 30 l10 8 -4 9" fill="none" stroke="#5a2e14" stroke-width="1.5" opacity=".5"/><path d="M150 120 l-8 6 3 8" fill="none" stroke="#5a2e14" stroke-width="1.5" opacity=".5"/></pattern>
+  </defs></svg>
+<div class="top-fx" id="topfx" aria-hidden="true"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+{
+/* ---------- fighters: stats and palettes copied from each card artifact ---------- */
+const P=(frame,face,dk,bar,gem,nglow,shiny,glow,pos)=>({frame,face,dk,bar,gem,nglow,shiny,glow,pos});
+const F=[
+ {id:'jotaro',name:'Jotaro Kujo',short:'Jotaro',no:'001',stand:'Star Platinum',img:'jotaro.jpg',atk:9,def:8,spd:9,hp:120,
+  sig:'ora',sigName:'Ora Rush',cost:6,desc:'A two-fisted Star Platinum barrage that ignores Guard',cry:'ORA ORA ORA!',say:'ORA ORA\nORA ORA\nORA ORA\nORA!!',fist:{skin:'#8a5cff',hl:'#ffe27a',cuff:'#ffd23b',glow:'#c79bff',lines:'#d8b4ff'},
+  pal:P('#ff3b6b,#ffb03b,#fff23b,#3bff8a,#3bd5ff,#5b6bff,#ff3bd2,#ff3b6b','#ff5f8f 0%,#ffc35f 22%,#7dffb0 42%,#5fd8ff 62%,#7b6bff 80%,#ff6be0 100%','#1a1030','rgba(255,255,255,.55)','#fff,#ffd23b 50%,#ff6b3b','rgba(255,190,240,.9)','#7a2cff 0%,#ff3bd2 20%,#ffd23b 38%,#fff 48%,#3bd5ff 60%,#5b6bff 80%,#7a2cff 100%','#b46bff','62% 30%')},
+ {id:'dio',name:'Dio Brando',short:'Dio',no:'002',stand:'The World',img:'dio.jpg',atk:9,def:7,spd:10,hp:130,
+  sig:'timestop',sigName:'Time Stop',cost:7,desc:'Freeze time, unleash a MUDA barrage, and the rival loses a turn',cry:'MUDA MUDA!',say:'MUDA MUDA\nMUDA MUDA\nMUDA MUDA\nMUDA!!',fist:{skin:'#ffc83d',hl:'#fff6c2',cuff:'#2fb36b',glow:'#ffd23b',lines:'#ffe27a'},
+  pal:P('#fff3b0,#ffd23b,#ff9d1f,#c2410c,#ffcf4a,#fff8d6,#e8a317,#a8321b,#fff3b0','#fff1a8 0%,#ffcc33 22%,#f59e0b 42%,#ffe27a 60%,#d97706 80%,#fbbf24 100%','#2a1405','rgba(255,248,220,.6)','#fff,#5ee08a 50%,#0f8a4a','rgba(255,210,90,.95)','#b45309 0%,#ffd23b 20%,#fff6c2 34%,#fff 46%,#ffc21f 58%,#ff8a00 74%,#b45309 100%','#ffc83d','50% 28%')},
+ {id:'jonathan',name:'Jonathan Joestar',short:'Jonathan',no:'003',stand:'Hamon',img:'jonathan.jpg',atk:8,def:8,spd:6,hp:130,
+  sig:'lightning',sigName:'Hamon Lightning',cost:6,desc:'Three yellow lightning strikes',cry:'HAMON!',
+  pal:P('#fff6b8,#ffd23b,#ff9a1f,#2f5bff,#7fb2ff,#fff3a0,#1d3fbf,#ffc23b,#fff6b8','#ffe680 0%,#ffbf3b 22%,#6f9bff 44%,#ffe27a 62%,#2f56d9 82%,#ffd04a 100%','#0d1638','rgba(255,250,225,.6)','#fff,#ffd23b 50%,#ff7a1a','rgba(255,215,90,.95)','#ff9a1f 0%,#ffd23b 20%,#fff6c2 34%,#fff 46%,#7fb2ff 60%,#2f5bff 76%,#ff9a1f 100%','#ffd23b','50% 40%')},
+ {id:'joseph-y',name:'Joseph Joestar',short:'Young Joseph',no:'004',stand:'Hamon',img:'joseph-young.jpg',atk:8,def:6,spd:9,hp:115,form:'Front side',
+  sig:'basic',sigName:'Hamon Strike',cost:5,desc:'One heavy Stand hit',cry:'HAMON!',soon:true,
+  sig2:'flip',sig2Name:'Flip to Old Joseph',cost2:10,desc2:'Once per battle: flip the card to old Joseph (Hermit Purple) and gain 30 HP',say2:'HERMIT\nPURPLE!',
+  pal:P('#ffe9a0,#ffb03b,#ff7a1a,#14b8a6,#9ff5e8,#ffd23b,#0e7c86,#fff0c2,#ffe9a0','#ffe7a0 0%,#ffae4a 22%,#5fe0cf 44%,#ffd27a 62%,#159f9a 82%,#ffc04a 100%','#0b2626','rgba(255,248,230,.6)','#fff,#ffd23b 50%,#ff7a1a','rgba(255,200,110,.95)','#ff7a1a 0%,#ffd23b 20%,#fff6c2 34%,#fff 46%,#9ff5e8 60%,#14b8a6 76%,#ff7a1a 100%','#ffae4a','48% 42%')},
+ {id:'joseph-o',name:'Joseph Joestar',short:'Old Joseph',no:'004',stand:'Hermit Purple',img:'joseph-old.jpg',atk:7,def:6,spd:7,hp:100,form:'Back side',
+  sig:'basic',sigName:'Hermit Purple',cost:5,desc:'One heavy Stand hit',cry:'HERMIT PURPLE!',soon:true,
+  pal:P('#c79bff,#8a3bff,#4a1fa8,#3bdc8a,#9bffcf,#b56bff,#1f9e5c,#e0c2ff,#c79bff','#d9b8ff 0%,#9b5bff 22%,#57e0a0 42%,#c9a0ff 60%,#6a2fd1 80%,#8ef0bf 100%','#1a0d33','rgba(245,235,255,.6)','#fff,#3bdc8a 50%,#0f7a45','rgba(200,150,255,.95)','#6a2fd1 0%,#b56bff 20%,#e9d6ff 34%,#fff 46%,#8ef0bf 58%,#3bdc8a 74%,#6a2fd1 100%','#b56bff','44% 50%')},
+ {id:'josuke',name:'Josuke Higashikata',short:'Josuke',no:'005',stand:'Crazy Diamond',img:'josuke.jpg',atk:9,def:7,spd:8,hp:115,
+  sig:'rock',sigName:'Boulder Restore',cost:6,desc:'Smash a boulder, then restore it around the rival so it slams shut from both sides',cry:'DORARARA!',say:'DORA DORA\nDORARARA!!',
+  pal:P('#ffc2e6,#ff3ba8,#c21f86,#3bd5ff,#bff1ff,#ff7ac8,#5b6bff,#ffe0f2,#ffc2e6','#ffd0ec 0%,#ff6bbf 22%,#7fe3ff 42%,#ffb0e0 60%,#d1309a 80%,#9fd8ff 100%','#2a0b26','rgba(255,240,250,.6)','#fff,#bff1ff 50%,#3b9bff','rgba(255,160,220,.95)','#c21f86 0%,#ff6bbf 20%,#ffe0f2 34%,#fff 46%,#bff1ff 58%,#3bd5ff 74%,#c21f86 100%','#ff6bbf','45% 35%')},
+ {id:'giorno',name:'Giorno Giovanna',short:'Giorno',no:'006',stand:'Gold Experience',img:'giorno.jpg',atk:8,def:7,spd:8,hp:105,
+  sig:'reflect',sigName:'Life Reflection',cost:5,desc:'Until your next turn, all damage to you goes back to the attacker',cry:'GOLD EXPERIENCE!',
+  pal:P('#fff0b0,#ffcf3b,#ff6b9b,#e0306f,#ffd6e4,#ffc21f,#b8245a,#fff6d6,#fff0b0','#ffe9a0 0%,#ffc83b 20%,#ff8ab3 42%,#ffe07a 60%,#e04585 80%,#ffd04a 100%','#2e0b17','rgba(255,245,235,.6)','#fff,#ff8ab3 50%,#c21f5c','rgba(255,205,110,.95)','#e0306f 0%,#ff8ab3 18%,#ffd23b 34%,#fff 46%,#ffe27a 58%,#ff6b9b 76%,#e0306f 100%','#ff8ab3','60% 35%')},
+ {id:'jolyne',name:'Jolyne Cujoh',short:'Jolyne',no:'007',stand:'Stone Free',img:'jolyne.jpg',atk:8,def:7,spd:8,hp:110,
+  sig:'strings',sigName:'String Lash',cost:5,desc:'Blue strings lash the rival four times',cry:'STONE FREE!',
+  pal:P('#c2ffe0,#2fe08a,#0f9e6a,#3bd5ff,#bff6ff,#6bffb5,#1f6bd1,#e0fff0,#c2ffe0','#c9ffe2 0%,#4fe89a 22%,#6fdcff 42%,#9cffc9 60%,#14a873 80%,#8fe6ff 100%','#06261c','rgba(235,255,245,.6)','#fff,#6fdcff 50%,#1f6bd1','rgba(120,255,190,.95)','#0f9e6a 0%,#2fe08a 18%,#c9ffe2 34%,#fff 46%,#bff6ff 58%,#3bd5ff 74%,#0f9e6a 100%','#2fe08a','60% 45%')},
+ {id:'johnny',name:'Johnny Joestar',short:'Johnny',no:'008',stand:'Tusk',img:'johnny.jpg',atk:8,def:5,spd:7,hp:105,
+  sig:'nails',sigName:'Nail Shot (Act 1-3)',cost:4,desc:'Ten spinning nails, 3 damage each, ignore Guard',cry:'TUSK!',say:'TUSK!!',
+  sig2:'act4',sig2Name:'Tusk Act 4',cost2:7,desc2:'Infinite rotation twists the rival into a spiral blob for heavy damage, ignores Guard',say2:'TUSK\nACT 4!!',
+  pal:P('#e6ecff,#9fb2ff,#4a5bd9,#1f2a7a,#c9b8ff,#ffffff,#6b4fd1,#b8f0ff,#e6ecff','#e0e8ff 0%,#9fb4ff 22%,#c6b0ff 42%,#e8f6ff 60%,#5868e0 80%,#b8e6ff 100%','#0b1036','rgba(240,244,255,.62)','#fff,#ffe27a 50%,#ffb000','rgba(190,200,255,.95)','#4a5bd9 0%,#9fb2ff 18%,#e6ecff 34%,#fff 46%,#c9b8ff 60%,#6b4fd1 76%,#4a5bd9 100%','#9fb2ff','50% 30%')},
+ {id:'gappy',name:'Josuke Higashikata',short:'Josuke (Soft & Wet)',no:'009',stand:'Soft & Wet',img:'gappy.jpg',atk:7,def:7,spd:8,hp:105,
+  sig:'bubbles',sigName:'Bubble Barrage',cost:6,desc:'Six rainbow bubbles that ignore all guards',cry:'SOFT & WET!',
+  pal:P('#ffffff,#bfe8ff,#3b9bff,#ffd0ec,#1f5bd1,#e0fff6,#ffb3d9,#7fd0ff,#ffffff','#f4fbff 0%,#a8dcff 22%,#ffd6ee 42%,#d6fff4 58%,#4a8ee8 80%,#c2e6ff 100%','#0a1d3a','rgba(255,255,255,.64)','#fff,#ffb3d9 50%,#e0479a','rgba(170,220,255,.95)','#1f5bd1 0%,#7fd0ff 18%,#ffffff 34%,#ffd0ec 48%,#bfe8ff 60%,#3b9bff 76%,#1f5bd1 100%','#7fd0ff','45% 38%')}
+];
+const byId=Object.fromEntries(F.map(f=>[f.id,f]));
+const MAXEN=10,ROUND_EN=2;
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),log=$('log'),arena=$('arena'),fx=$('fx'),modal=$('modal'),overlay=$('overlay');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const other=s=>s==='p'?'c':'p';
+let S=null,M=null,busy=false;
+/* deck: card numbers from the main menu's deck builder, in order. Stages 1-3 use 2 cards each, the final uses the 7th */
+const DECKMAP={'001':'jotaro','002':'dio','003':'jonathan','004':'joseph-y','005':'josuke','006':'giorno','007':'jolyne','008':'johnny','009':'gappy'};
+const NOS=Object.keys(DECKMAP);
+const STAGES=[{n:1,slots:[0,1],pts:1},{n:2,slots:[2,3],pts:1},{n:3,slots:[4,5],pts:1},{n:4,slots:[6],pts:2,final:true}];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const buff=f=>({...f,atk:Math.round(f.atk*1.5),def:f.def+3,spd:f.spd+1,hp:f.hp*2,buffed:true,form:'Final · Buffed'});
+const fighterOf=(no,final)=>{const f=byId[DECKMAP[no]];return final?buff(f):f};
+function readDeck(){
+  let d=null,src='none';const h=location.hash.slice(1);
+  if(/^deck(-\d{3}){1,7}$/.test(h)){d=h.split('-').slice(1);src='link'}
+  else{try{const v=JSON.parse(localStorage.getItem('jojoDeck')||'null');if(Array.isArray(v)&&v.length){d=v;src='saved'}}catch(e){}}
+  d=[...new Set(d||[])].filter(n=>DECKMAP[n]).slice(0,7);
+  const filled=7-d.length,rest=shuffle(NOS.filter(n=>!d.includes(n)));while(d.length<7)d.push(rest.pop());
+  return{deck:d,src,filled};
+}
+const rivalDeck=()=>shuffle(NOS).slice(0,7);
+
+const palStyle=f=>{const p=f.pal;return `--frame:${p.frame};--face:${p.face};--dk:${p.dk};--bar:${p.bar};--gem:${p.gem};--nglow:${p.nglow};--shiny:${p.shiny};--glow:${p.glow};--pos:${p.pos}`};
+const cardHTML=(f,id='')=>`<div class="card${f.buffed?' buffed':''}" ${id?`id="${id}"`:''} style="${palStyle(f)}"><div class="face">
+    <div class="top"><span>${f.form?esc(f.form):'Rare'}</span><span class="gem"></span></div>
+    <div class="body">
+      <div class="art"><img src="${f.img}" alt="${esc(f.name)}"></div>
+      <div class="name">${esc(f.name)}</div>
+      <div class="stats">${['atk','def','spd','hp'].map(k=>`<div class="stat"><span>${k.toUpperCase()}</span><strong>${f[k]}</strong></div>`).join('')}</div>
+    </div>
+    <div class="bot"><span>No. ${f.no}</span><span class="tag"><span class="shiny">${esc(f.stand)}</span></span></div>
+  </div></div>`;
+const sideHTML=s=>{const f=S.f[s];return `<div class="side" id="side-${s}" style="--glow:${f.pal.glow}">
+  <span class="turn">${s==='p'?'Your turn':'Thinking…'}</span>
+  ${cardHTML(f,'card-'+s)}
+  <div class="hud">
+    <div class="hprow"><span class="badges"><span>${s==='p'?'You':'Rival'}</span><span id="st-${s}"></span></span><b id="hpn-${s}">${f.hp}</b></div>
+    <div class="hp" id="hp-${s}"><i class="lag" id="lag-${s}" style="width:100%"></i><i class="fill" id="fill-${s}" style="width:100%"></i></div>
+    <div class="en"><span id="enn-${s}">0/10</span>${Array.from({length:MAXEN},(_,i)=>`<i id="en-${s}-${i}"></i>`).join('')}</div>
+  </div>
+  <div class="bench" id="bench-${s}"></div></div>`};
+
+const say=(txt,cls='sys')=>{const li=document.createElement('li');li.className=cls;li.textContent=txt;log.prepend(li)};
+
+/* ---------- match flow: deck lineup, four stages, tag teams ---------- */
+function newMatch(keepRival){const r=readDeck();M={mode:'duel',deck:{p:r.deck,c:keepRival&&M?M.deck.c:rivalDeck()},src:r.src,filled:r.filled,stage:0,score:{p:0,c:0}}}
+function modeChooser(){
+  overlay.hidden=false;
+  modal.innerHTML=`<h2>Choose a mode</h2><div class="modes">
+    <button class="mode" id="mQuick"><b>Quickplay</b><span>Pick one fighter and one rival for a single duel.</span></button>
+    <button class="mode" id="mDuel"><b>4 Stage Duel</b><span>Your 7-card deck from the main menu: three 2-vs-2 tag stages, then a buffed final.</span></button></div>
+    <div class="rowbtns"><a class="big ghost" href="https://claude.ai/artifact/RFHXE9miFHK8Z3Ru9CmqYu#menu" target="_blank" rel="noopener">Main menu</a></div>`;
+  $('mQuick').onclick=()=>picker('me');$('mDuel').onclick=()=>{newMatch();startStage(0,false);lineup()};$('mQuick').focus({preventScroll:true});
+}
+let pickMe=null;
+function picker(step){
+  overlay.hidden=false;
+  const mine=step==='me',list=F.filter(f=>f.id!=='joseph-o');
+  modal.innerHTML=`<h2>${mine?'Quickplay: choose your fighter':'Choose your rival'}</h2>
+   <p>${mine?'One fighter against one rival. Every card has an Attack, a Guard and a signature Stand move.':'The computer plays this card.'}</p>
+   <div class="grid">${list.map(f=>`<button class="pick" data-id="${f.id}" ${!mine&&f.id===pickMe?'disabled':''}>
+     ${cardHTML(f)}<span class="info"><b>${esc(f.short)}</b><em>${esc(f.sigName)} · ${f.cost} energy</em>${f.sig2?`<br><em>${esc(f.sig2Name)} · ${f.cost2} energy</em>`:''}</span></button>`).join('')}</div>
+   <div class="rowbtns">${mine?'<button class="big ghost" id="backBtn">Change mode</button>':'<button class="big" id="rndBtn">Random rival</button><button class="big ghost" id="backBtn">Back</button>'}</div>`;
+  const go=foe=>{M={mode:'quick',quick:{p:pickMe,c:foe},score:{p:0,c:0},stage:0};startStage(0)};
+  modal.querySelectorAll('.pick').forEach(b=>b.addEventListener('click',()=>{if(mine){pickMe=b.dataset.id;picker('rival')}else go(b.dataset.id)}));
+  if(!mine){$('rndBtn').onclick=()=>{const pool=list.filter(f=>f.id!==pickMe);go(pool[rnd(0,pool.length-1)].id)};$('backBtn').onclick=()=>picker('me')}
+  else $('backBtn').onclick=modeChooser;
+  modal.querySelector('.pick:not([disabled])')?.focus({preventScroll:true});
+}
+function lineup(){
+  overlay.hidden=false;
+  const row=d=>`<div class="lineup">${STAGES.map(st=>`<div class="lstage${st.final?' fin':''}"><span>${st.final?'Final stage':'Stage '+st.n}</span><div class="lcards">${st.slots.map(i=>`<div class="lc">${cardHTML(fighterOf(d[i],st.final))}</div>`).join('')}</div></div>`).join('')}</div>`;
+  const note=M.src==='link'||M.src==='saved'?(M.filled?`Your deck from the main menu had ${7-M.filled} cards, so ${M.filled} random card${M.filled>1?'s were':' was'} added.`:'Your deck from the main menu, in the order you built it.'):'No saved deck found, so you got a random one. Build yours in the main menu.';
+  modal.innerHTML=`<h2>Four-stage duel</h2><p>${esc(note)}</p>
+   <div class="lhead">Your deck</div>${row(M.deck.p)}
+   <div class="lhead">Rival deck</div>${row(M.deck.c)}
+   <ul class="rules"><li><b>Stages 1 to 3</b> are 2-vs-2 tag battles. One card fights while its partner waits; when it falls, the partner jumps in. <b>Tag</b> swaps them on purpose but uses your turn.</li>
+   <li><b>Final stage:</b> the 7th card of each deck fights alone, heavily buffed: ATK ×1.5, DEF +3, SPD +1, double HP, and it starts with 4 energy.</li>
+   <li>Each move: <b>Attack</b>, <b>Guard</b> (halve damage until your next turn, +1 energy) or the card's <b>signature</b>. Each team gains ${ROUND_EN} energy per round, up to ${MAXEN}, and energy resets every stage.</li>
+   <li>Stages 1 to 3 are worth 1 point each, the final 2. Most points wins the match.</li></ul>
+   <div class="rowbtns"><button class="big" id="go">Start stage 1</button><button class="big ghost" id="reroll">New rival deck</button><a class="big ghost" href="https://claude.ai/artifact/RFHXE9miFHK8Z3Ru9CmqYu#deck" target="_blank" rel="noopener">Edit my deck</a><button class="big ghost" id="modes">Change mode</button></div>`;
+  $('modes').onclick=modeChooser;
+  $('go').onclick=()=>startStage(0);$('reroll').onclick=()=>{M.deck.c=rivalDeck();lineup()};$('go').focus({preventScroll:true});
+}
+function teamOf(s,st){if(st.quick){const f=byId[M.quick[s]];return[{f,u:{hp:f.hp,en:0,guard:false,reflect:false,frozen:false}}]}return st.slots.map(i=>{const f=fighterOf(M.deck[s][i],st.final);return{f,u:{hp:f.hp,en:0,guard:false,reflect:false,frozen:false}}})}
+function startStage(k,run=true){
+  topfx.innerHTML='';fx.innerHTML='';arena.classList.remove('frozen','timestop');
+  M.stage=k;const st=M.mode==='quick'?{n:1,pts:1,quick:true}:STAGES[k];
+  S={st,team:{p:teamOf('p',st),c:teamOf('c',st)},act:{p:0,c:0},f:{},u:{},round:0,turn:null,first:null,acted:0};
+  for(const x of ['p','c']){S.f[x]=S.team[x][0].f;S.u[x]=S.team[x][0].u;if(st.final)S.u[x].en=4}
+  stage.innerHTML=sideHTML('p')+'<div class="vs" aria-hidden="true">VS</div>'+sideHTML('c');
+  arena.style.setProperty('--pc',S.f.p.pal.glow);arena.style.setProperty('--cc',S.f.c.pal.glow);
+  log.innerHTML='';busy=false;setMoves();tilt();render();
+  if(!run){for(const b of ['aStrike','aGuard','aSpecial','aSpecial2','aTag'])$(b).disabled=true;return}
+  overlay.hidden=true;busy=true;render();
+  if(st.quick){stageBanner('FIGHT!',`${S.f.p.short} vs ${S.f.c.short}`);say(`Quickplay: ${S.f.p.short} vs ${S.f.c.short}. ${S.f.p.spd>=S.f.c.spd?S.f.p.short:S.f.c.short} is faster and moves first.`)}
+  else{stageBanner(st.final?'FINAL STAGE':'STAGE '+st.n,st.final?'Buffed 7th cards, winner takes 2 points':`${S.team.p.map(m=>m.f.short).join(' & ')} vs ${S.team.c.map(m=>m.f.short).join(' & ')}`);
+  say(st.final?`Final stage: ${S.f.p.short} and ${S.f.c.short}, both heavily buffed.`:`Stage ${st.n}: ${S.f.p.short} leads for you, ${S.f.c.short} leads for the rival.`)}
+  setTimeout(()=>{busy=false;newRound()},1700);
+}
+function stageBanner(t,sub){const b=document.createElement('div');b.className='banner';b.innerHTML=`<b>${esc(t)}</b><small>${esc(sub)}</small>`;topfx.appendChild(b);setTimeout(()=>b.remove(),1800)}
+function setMoves(){
+  const me_=S.f.p;
+  $('spName').textContent=me_.sigName;
+  $('aSpecial').style.setProperty('--glow',me_.pal.glow);
+  $('aSpecial2').hidden=!me_.sig2;$('aSpecial2').style.setProperty('--glow',me_.pal.glow);if(me_.sig2)$('spName2').textContent=me_.sig2Name;
+  $('sStrike').textContent=`About ${Math.max(1,me_.atk*3-S.f.c.def+3)} damage`;
+}
+const partner=x=>S.team[x].findIndex((m,k)=>k!==S.act[x]&&m.u.hp>0);
+function swap(x,i){
+  const old=S.u[x],m=S.team[x][i];m.u.en=old.en;old.guard=old.reflect=old.frozen=false;m.u.guard=m.u.reflect=false;m.u.frozen=false;
+  S.act[x]=i;S.f[x]=m.f;S.u[x]=m.u;
+  $('side-'+x).outerHTML=sideHTML(x);tiltOne(x);setMoves();retrigger(x,'tagin');render();
+}
+async function ko(x){
+  $('card-'+x).classList.add('down');say(`${S.f[x].short} is down!`,x);await wait(700);
+  const i=partner(x);if(i<0)return false;
+  swap(x,i);say(`${S.f[x].short} jumps in for ${x==='p'?'your team':'the rival'}!`,x);await wait(500);return true;
+}
+
+function newRound(){
+  S.round++;S.acted=0;S.first=S.f.p.spd>=S.f.c.spd?'p':'c';
+  for(const x of ['p','c'])S.u[x].en=Math.min(MAXEN,S.u[x].en+ROUND_EN);
+  say(`Round ${S.round}: both teams gain ${ROUND_EN} energy.`);
+  begin(S.first);
+}
+
+function begin(s){
+  S.turn=s;const u=S.u[s];
+  if(u.frozen){u.frozen=false;say(`${S.f[s].short} is frozen in time and loses the turn.`,s);render();return setTimeout(()=>after(s),900)}
+  if(u.guard){u.guard=false}
+  if(u.reflect){u.reflect=false;$('aura-'+s)?.remove()}
+  render();
+  if(s==='c')setTimeout(ai,1000);
+}
+
+function after(s){
+  S.acted++;
+  if(S.acted>=2)return newRound();
+  begin(other(s));
+}
+
+function render(){
+  for(const s of ['p','c']){
+    const u=S.u[s],f=S.f[s],pct=Math.max(0,u.hp)/f.hp*100;
+    $('hpn-'+s).textContent=Math.max(0,u.hp);
+    $('fill-'+s).style.width=pct+'%';$('lag-'+s).style.width=pct+'%';
+    $('hp-'+s).classList.toggle('low',pct<30);
+    $('enn-'+s).textContent=`${u.en}/${MAXEN}`;
+    for(let i=0;i<MAXEN;i++)$(`en-${s}-${i}`).classList.toggle('on',i<u.en);
+    $('st-'+s).innerHTML=(u.guard?'<span class="badge">Guarding</span>':'')+(u.reflect?'<span class="badge">Reflecting</span>':'')+(u.frozen?'<span class="badge">Frozen</span>':'');
+    $('side-'+s).classList.toggle('active',S.turn===s);
+    $('bench-'+s).innerHTML=S.team[s].map((m,k)=>k===S.act[s]?'':`<div class="mini${m.u.hp>0?'':' ko'}"><img src="${m.f.img}" alt="" style="object-position:${m.f.pal.pos}"><span><b>${esc(m.f.short)}</b><em>${m.u.hp>0?`Partner · ${m.u.hp} HP`:'Down'}</em><i class="bar2"><i style="width:${Math.max(0,m.u.hp)/m.f.hp*100}%"></i></i></span></div>`).join('');
+  }
+  $('round').textContent=`${S.st.quick?'Quickplay':S.st.final?'Final':'Stage '+S.st.n} · Round ${Math.max(1,S.round)}`;$('score').hidden=!!S.st.quick;
+  $('score').textContent=`You ${M.score.p} · Rival ${M.score.c}`;
+  const mine=S.turn==='p'&&!busy,me=S.f.p,u=S.u.p,pi=partner('p');
+  $('aStrike').disabled=!mine;$('aGuard').disabled=!mine;
+  $('aSpecial').disabled=!mine||u.en<me.cost;
+  $('spDesc').innerHTML=`<span class="cost">${me.cost} energy</span> · ${esc(me.desc)}`;
+  if(me.sig2){$('aSpecial2').disabled=!mine||u.en<me.cost2;$('spDesc2').innerHTML=`<span class="cost">${me.cost2} energy</span> · ${esc(me.desc2)}`}
+  $('aTag').hidden=S.team.p.length<2;$('aTag').disabled=!mine||pi<0;
+  $('tagDesc').textContent=pi<0?'No partner left':`Swap in ${S.team.p[pi].f.short}; uses your turn`;
+}
+
+/* ---------- effects ---------- */
+function retrigger(s,cls){const el=$('card-'+s);el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),500)}
+const lunge=s=>retrigger(s,s==='p'?'lunge-r':'lunge-l');
+function float(s,txt,cls=''){const d=document.createElement('div');d.className='dmg '+cls;d.textContent=txt;$('side-'+s).appendChild(d);setTimeout(()=>d.remove(),1100)}
+function burst(s,txt){const b=document.createElement('div');b.className='burst';b.style.setProperty('--c',S.f[s].pal.glow);b.textContent=txt;arena.appendChild(b);setTimeout(()=>b.remove(),1400)}
+function flash(c='#fff'){const f=document.createElement('div');f.className='flash';f.style.setProperty('--c',c);arena.appendChild(f);setTimeout(()=>f.remove(),450)}
+function center(s){const a=arena.getBoundingClientRect(),r=$('card-'+s).getBoundingClientRect();return{x:r.left-a.left+r.width/2,y:r.top-a.top+r.height/2,w:r.width,h:r.height}}
+function fxSize(){const a=arena.getBoundingClientRect();fx.setAttribute('viewBox',`0 0 ${a.width} ${a.height}`)}
+const NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs,parent=fx){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+
+function lightning(from,to){
+  fxSize();const A=center(from),B=center(to),pts=[],n=9;
+  for(let i=0;i<=n;i++){const t=i/n,j=i===0||i===n?0:(Math.random()-.5)*B.h*.45;pts.push([A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t+j-Math.sin(t*Math.PI)*40])}
+  const d='M'+pts.map(p=>p.join(',')).join(' L');
+  const g=svgEl('g',{});g.style.filter='drop-shadow(0 0 8px #ffd23b)';
+  [['#ffb000',14,.35],['#ffe14a',6,1],['#fffbe0',2,1]].forEach(([c,w,o])=>svgEl('path',{d,class:'bolt',stroke:c,'stroke-width':w,opacity:o},g));
+  for(let k=0;k<3;k++){const [x,y]=pts[rnd(2,n-2)];svgEl('path',{d:`M${x},${y} l${rnd(-40,40)},${rnd(20,60)} l${rnd(-20,20)},${rnd(10,30)}`,class:'bolt',stroke:'#ffe14a','stroke-width':2},g)}
+  setTimeout(()=>g.remove(),500);
+}
+function strings(from,to){
+  fxSize();const A=center(from),B=center(to);
+  for(let i=0;i<5;i++){
+    const ty=B.y+(i-2)*B.h*.15,c1x=A.x+(B.x-A.x)*.3,c2x=A.x+(B.x-A.x)*.7;
+    const p=svgEl('path',{d:`M${A.x},${A.y+(i-2)*10} C${c1x},${A.y-140+rnd(-60,60)} ${c2x},${ty+140+rnd(-60,60)} ${B.x+rnd(-20,20)},${ty}`,class:'thread',stroke:i%2?'#7fd8ff':'#2f8bff','stroke-width':i%2?2:3.5});
+    p.style.setProperty('--len',p.getTotalLength());p.style.animationDelay=(i*50)+'ms';p.style.filter='drop-shadow(0 0 6px #3bb8ff)';
+    setTimeout(()=>p.remove(),1500);
+  }
+}
+function bind(to){
+  fxSize();const B=center(to);
+  for(let i=0;i<3;i++){const e=svgEl('ellipse',{cx:B.x,cy:B.y-B.h*.2+i*B.h*.2,rx:B.w*.58,ry:B.h*.06,fill:'none',stroke:'#3bb8ff','stroke-width':3,class:'thread'});
+    e.style.setProperty('--len',2*Math.PI*B.w*.4);e.style.animationDelay=(i*80)+'ms';e.style.filter='drop-shadow(0 0 6px #3bb8ff)';setTimeout(()=>e.remove(),1100)}
+}
+function bubble(from,to,delay){
+  return new Promise(res=>{
+    const A=center(from),B=center(to),size=rnd(36,70),b=document.createElement('div');b.className='bubble';
+    b.style.width=b.style.height=size+'px';b.style.left=A.x+'px';b.style.top=A.y+'px';b.style.opacity=0;arena.appendChild(b);
+    const mx=(A.x+B.x)/2+rnd(-60,60),my=Math.min(A.y,B.y)-rnd(60,180),tx=B.x+rnd(-B.w*.3,B.w*.3),ty=B.y+rnd(-B.h*.3,B.h*.2);
+    const anim=b.animate([{left:A.x+'px',top:A.y+'px',transform:'scale(.3)',opacity:0},{left:mx+'px',top:my+'px',transform:'scale(1)',opacity:1,offset:.5},{left:tx+'px',top:ty+'px',transform:'scale(1)',opacity:1,offset:.92},{left:tx+'px',top:ty+'px',transform:'scale(1.8)',opacity:0}],{duration:900,delay,easing:'ease-in-out',fill:'forwards'});
+    anim.onfinish=()=>{b.remove();res()};
+  });
+}
+function reflectBeam(from,to){
+  fxSize();const A=center(from),B=center(to);
+  const p=svgEl('path',{d:`M${A.x},${A.y} Q${(A.x+B.x)/2},${Math.min(A.y,B.y)-160} ${B.x},${B.y}`,class:'thread',stroke:'#ffd23b','stroke-width':6});
+  p.style.setProperty('--len',p.getTotalLength());p.style.filter='drop-shadow(0 0 10px #ff8ab3)';setTimeout(()=>p.remove(),700);
+}
+
+/* stand barrage: two lanes of fists (left and right hand) pour from the attacker into the rival card */
+const topfx=$('topfx');
+const vcenter=s=>{const r=$('card-'+s).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}};
+function sayBox(a,text){const A=vcenter(a),d=document.createElement('div');d.className='say';d.textContent=text;
+  d.style.left=Math.min(innerWidth-90,Math.max(90,A.x+(a==='p'?A.w*.15:-A.w*.15)))+'px';d.style.top=Math.max(110,A.y-A.h*.32)+'px';topfx.appendChild(d);setTimeout(()=>d.remove(),1900)}
+function sfx(t){const B=vcenter(t),d=document.createElement('div');d.className='sfx';d.textContent=['ドッ','ゴッ','ドン','ズン'][rnd(0,3)];
+  d.style.left=(B.x+rnd(-B.w*.6,B.w*.6))+'px';d.style.top=(B.y+rnd(-B.h*.5,B.h*.45))+'px';d.style.setProperty('--r',rnd(-25,25)+'deg');topfx.appendChild(d);setTimeout(()=>d.remove(),650)}
+function barrage(a,t,look,ms=1400,onHit){
+  return new Promise(res=>{
+    const A=vcenter(a),B=vcenter(t),dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+    const sp=document.createElement('div');sp.className='speed';sp.style.setProperty('--x',B.x+'px');sp.style.setProperty('--y',B.y+'px');sp.style.setProperty('--c',look.lines+'88');topfx.appendChild(sp);setTimeout(()=>sp.remove(),1800);
+    const fw=Math.max(46,Math.min(110,B.w*.4));let n=0;const t0=performance.now();
+    const spawn=()=>{
+      if(performance.now()-t0>ms){clearInterval(iv);setTimeout(res,320);return}
+      const lane=(n++%2?1:-1)*A.h*.16, sx=A.x+dx*.22+nx*lane+rnd(-12,12), sy=A.y+dy*.22+ny*lane+rnd(-12,12);
+      const ex=B.x+rnd(-B.w*.38,B.w*.38), ey=B.y+rnd(-B.h*.36,B.h*.32), ang=Math.atan2(ey-sy,ex-sx)*180/Math.PI;
+      const w=document.createElement('div');w.className='fistw';w.style.setProperty('--fw',fw+'px');w.style.setProperty('--skin',look.skin);w.style.setProperty('--glow',look.glow);
+      w.innerHTML=`<div class="streak"></div><svg style="fill:${look.skin};--hl:${look.hl};--cuff:${look.cuff}"><use href="#fist"/></svg>`;topfx.appendChild(w);
+      const tf=(x,y,sc)=>`translate(${x}px,${y}px) rotate(${ang}deg) translate(-50%,-50%) scale(${sc})`;
+      w.animate([{transform:tf(sx,sy,.55),opacity:0},{transform:tf(sx+(ex-sx)*.25,sy+(ey-sy)*.25,.8),opacity:1,offset:.2},{transform:tf(ex,ey,1.25),opacity:1,offset:.8},{transform:tf(ex+Math.cos(ang*Math.PI/180)*10,ey+Math.sin(ang*Math.PI/180)*10,1.35),opacity:0}],{duration:240,easing:'ease-in',fill:'forwards'}).onfinish=()=>w.remove();
+      if(n%3===0)setTimeout(()=>retrigger(t,'hit'),200);
+      if(n%6===0)setTimeout(()=>sfx(t),200);
+      onHit&&onHit(n);
+      if(n%2===0&&Math.random()<.5)setTimeout(()=>retrigger(t,'hit'),200);
+    };
+    const iv=setInterval(()=>{spawn();spawn()},38);spawn();
+  });
+}
+
+/* Crazy Diamond: a desert boulder breaks, glows blue, and restores itself around the rival card */
+const ROCK=[ // pieces of harsh's boulder picture in a 200x160 box; L = left half, R = right half
+ ['R','100,80 110,5 123,13 147,22 160,30 173,47'],['R','100,80 173,47 185,63 195,87 192,110'],['R','100,80 192,110 180,127 160,140 133,148 100,150'],['L','100,80 100,150 67,145 43,133 20,117 3,100'],['L','100,80 3,100 3,83 13,63 23,43'],['L','100,80 23,43 43,28 70,13 93,5 110,5']];
+const ROCK_OUTLINE='110,5 123,13 147,22 160,30 173,47 185,63 195,87 192,110 180,127 160,140 133,148 100,150 67,145 43,133 20,117 3,100 3,83 13,63 23,43 43,28 70,13 93,5';
+let rockId=0;
+function dust(x,y,size){const d=document.createElement('div');d.className='dust';d.style.left=x+'px';d.style.top=y+'px';d.style.width=d.style.height=size+'px';topfx.appendChild(d);setTimeout(()=>d.remove(),700)}
+function sparks(x,y,w,h,n){for(let i=0;i<n;i++){const d=document.createElement('div');d.className='spark';d.style.left=(x+rnd(0,w))+'px';d.style.top=(y+rnd(0,h))+'px';d.style.setProperty('--dx',rnd(-30,30)+'px');d.style.setProperty('--dy',rnd(-70,-20)+'px');d.style.animationDelay=rnd(0,300)+'ms';topfx.appendChild(d);setTimeout(()=>d.remove(),1200)}}
+async function boulder(a,t,onSlam){
+  const A=vcenter(a),B=vcenter(t),rw=B.w*1.2,rh=rw*.8,ox=A.x+(B.x-A.x)*.3-rw/2,oy=A.y-rh/2-A.h*.05;
+  const mk=(pts,edge=true)=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 200 160');s.setAttribute('class','chunk');s.style.width=rw+'px';s.style.height=rh+'px';const id='rk'+(rockId++);
+    s.innerHTML=`<defs><clipPath id="${id}"><polygon points="${pts}"/></clipPath></defs><image href="boulder.jpg" width="200" height="160" preserveAspectRatio="none" clip-path="url(#${id})"/><polygon class="tint" points="${pts}"/>${edge?`<polygon points="${pts}" fill="none" stroke="#2a1205" stroke-width="2" stroke-linejoin="round"/>`:''}`;topfx.appendChild(s);return s};
+  const parts=ROCK.map(([side,pts])=>{const xy=pts.split(' ').map(p=>p.split(',').map(Number));const cx=xy.reduce((m,p)=>m+p[0],0)/xy.length,cy=xy.reduce((m,p)=>m+p[1],0)/xy.length;
+    return{side,el:mk(pts),dx:(cx-100)/200*rw,dy:(cy-80)/160*rh}});
+  const whole=mk(ROCK_OUTLINE,false);parts.forEach(p=>p.el.style.opacity=0);
+  const T=(x,y,r=0,sc=1)=>`translate(${ox+x}px,${oy+y}px) rotate(${r}deg) scale(${sc})`;
+  const go=(el,frames,ms,easing='ease-out')=>el.animate(frames,{duration:ms,easing,fill:'forwards'}).finished;
+  // 1. the boulder drops in front of Josuke
+  await go(whole,[{transform:T(0,-220,0,.6),opacity:0},{transform:T(0,0),opacity:1}],380,'cubic-bezier(.5,0,.8,.4)');
+  dust(ox+rw/2,oy+rh*.95,rw*1.1);retrigger(a,'hit');
+  await wait(220);
+  // 2. punch: cracks spread
+  lunge(a);
+  const cr=document.createElementNS(NS,'svg');cr.setAttribute('viewBox','0 0 200 160');cr.setAttribute('class','chunk');cr.style.width=rw+'px';cr.style.height=rh+'px';cr.style.transform=T(0,0);
+  cr.innerHTML=['M110,5 L100,80 L100,150','M100,80 L173,47','M100,80 L192,110','M100,80 L20,117','M100,80 L23,43','M100,80 L60,100 L43,133'].map((d,i)=>`<path class="crack" d="${d}" style="animation-delay:${i*40}ms"/>`).join('');
+  topfx.appendChild(cr);sfx(a);
+  await wait(420);cr.remove();whole.remove();
+  // 3. it breaks apart
+  flash('#f2c98a');dust(ox+rw/2,oy+rh/2,rw*1.3);
+  const spread=parts.map(p=>{p.el.style.opacity=1;p.bx=p.dx*.9+rnd(-25,25);p.by=p.dy*.9+rnd(-35,15);p.br=rnd(-35,35);return go(p.el,[{transform:T(0,0)},{transform:T(p.bx,p.by,p.br)}],380)});
+  await Promise.all(spread);
+  // 4. blue Crazy Diamond aura over every piece
+  parts.forEach(p=>p.el.classList.add('blue'));sparks(ox-20,oy-20,rw+40,rh+40,18);
+  await wait(650);
+  // 5. halves fly to either side of the rival card
+  const tx=B.x-rw/2-ox,ty=B.y-rh/2-oy,gap=Math.min(rw*.8,B.w*.5+rw*.35);
+  await Promise.all(parts.map(p=>{const off=p.side==='L'?-gap:gap;p.sx=tx+off;p.sy=ty;return go(p.el,[{transform:T(p.bx,p.by,p.br)},{transform:T(p.sx,p.sy,p.side==='L'?-8:8)}],480,'ease-in-out')}));
+  await wait(120);
+  // 6. slam shut from both sides
+  await Promise.all(parts.map(p=>go(p.el,[{transform:T(p.sx,p.sy,p.side==='L'?-8:8)},{transform:T(tx,ty,0)}],150,'cubic-bezier(.7,0,1,.6)')));
+  flash('#bff1ff');dust(B.x,B.y,rw*1.4);sfx(t);sfx(t);sparks(B.x-rw/2,B.y-rh/2,rw,rh,14);
+  onSlam();
+  await wait(550);
+  parts.forEach(p=>p.el.classList.remove('blue'));
+  await Promise.all(parts.map(p=>go(p.el,[{opacity:1},{opacity:0}],450)));
+  parts.forEach(p=>p.el.remove());
+}
+
+/* Tusk Act 1-3: spinning fingernail bullets, Act 4: infinite rotation */
+function nailShot(a,t,i){
+  return new Promise(res=>{
+    const A=vcenter(a),B=vcenter(t),fy=A.y-A.h*.25+(i%5)*A.h*.1,fx=A.x+(B.x-A.x)*.18,s=Math.max(42,B.w*.26);
+    const n=document.createElement('div');n.className='nail';n.style.setProperty('--s',s+'px');n.innerHTML='<u></u><b></b><i></i>';topfx.appendChild(n);
+    const ex=B.x+rnd(-B.w*.35,B.w*.35),ey=B.y+rnd(-B.h*.35,B.h*.3),ang=Math.atan2(ey-fy,ex-fx)*180/Math.PI;
+    n.animate([{transform:`translate(${fx}px,${fy}px) rotate(${ang}deg) scale(.4)`,opacity:0},{transform:`translate(${fx+(ex-fx)*.1}px,${fy+(ey-fy)*.1}px) rotate(${ang}deg) scale(1)`,opacity:1,offset:.15},{transform:`translate(${ex}px,${ey}px) rotate(${ang}deg) scale(.95)`,opacity:1}],{duration:420,easing:'ease-in',fill:'forwards'}).onfinish=()=>{
+      n.remove();const r=document.createElement('div');r.className='ring';r.style.left=ex+'px';r.style.top=ey+'px';topfx.appendChild(r);setTimeout(()=>r.remove(),400);res()};
+  });
+}
+async function act4(a,t,onHit){
+  const B=vcenter(t),sp=document.createElement('div');sp.className='spiral';const d=Math.max(B.w,B.h)*1.5;
+  sp.style.left=B.x+'px';sp.style.top=B.y+'px';sp.style.width=sp.style.height=d+'px';topfx.appendChild(sp);setTimeout(()=>sp.remove(),2500);
+  const c=$('card-'+t);c.classList.add('twist');
+  for(let i=0;i<4;i++){await wait(450);sfx(t)}
+  await wait(400);flash('#e6ecff');onHit();
+  c.classList.remove('twist');c.classList.add('untwist');await wait(520);c.classList.remove('untwist');
+}
+
+/* ---------- damage ---------- */
+function hurt(a,t,raw,o){
+  let dmg=Math.max(1,Math.round(raw));
+  if(!o.ignoreGuard&&o.guarded)dmg=Math.ceil(dmg/2);
+  let victim=t;
+  if(S.u[t].reflect){victim=a;if(!o.beamed){reflectBeam(t,a);o.beamed=true;float(t,'Reflected','gold')}}
+  S.u[victim].hp-=dmg;retrigger(victim,'hit');float(victim,'-'+dmg);
+  o.total[victim]=(o.total[victim]||0)+dmg;
+  render();
+  return dmg;
+}
+
+async function act(a,move){
+  busy=true;const t=other(a),T=S.f[t],u=S.u[a];let A=S.f[a];render();
+  if(move==='special2')A={...A,sig:A.sig2,sigName:A.sig2Name,cost:A.cost2,desc:A.desc2,say:A.say2};
+  if(move==='tag'){const i=partner(a);if(i>=0){say(`${A.short} tags out and ${S.team[a][i].f.short} jumps in!`,a);swap(a,i)}await wait(700);busy=false;return after(a)}
+  const o={guarded:S.u[t].guard,ignoreGuard:false,total:{}};
+  if(move==='strike'){
+    lunge(a);await wait(200);
+    const dodge=Math.min(.3,Math.max(.04,.07+(T.spd-A.spd)*.04));
+    if(Math.random()<dodge&&!S.u[t].reflect){float(t,'Miss','miss');say(`${T.short} dodges ${A.short}'s attack.`,t)}
+    else{const crit=Math.random()<.12;let raw=A.atk*3+rnd(0,6)-T.def;if(crit){raw*=1.5;flash()}
+      hurt(a,t,raw,o);if(!o.beamed)say(`${A.short} attacks${crit?' with a critical hit':''} for ${o.total[t]}.`,a)}
+  }else if(move==='guard'){
+    u.guard=true;u.en=Math.min(MAXEN,u.en+1);float(a,'Guard','good');say(`${A.short} guards and gains 1 energy.`,a);
+  }else{
+    u.en-=A.cost;if(!A.say)burst(a,A.cry);render();
+    await sig[A.sig](a,t,A,o);
+    if(!o.beamed&&o.total[t])say(`${A.sigName} deals ${o.total[t]} damage.`,a);
+  }
+  if(o.guarded&&!o.ignoreGuard&&o.total[t])say(`${T.short}'s guard halved the damage.`,t);
+  if(o.beamed)say(`Gold Experience sends ${o.total[a]||0} damage back to ${A.short}!`,t);
+  render();await wait(650);
+  for(const x of [t,a])if(S.u[x].hp<=0&&!(await ko(x))){busy=false;return stageEnd(other(x))}
+  busy=false;render();
+  after(a);
+}
+
+const sig={
+  async ora(a,t,A,o){o.ignoreGuard=true;sayBox(a,A.say);lunge(a);await wait(250);
+    await barrage(a,t,A.fist,1400,n=>{if(n%14===0&&n<=70)hurt(a,t,A.atk+rnd(0,2),o)})},
+  async timestop(a,t,A,o){o.ignoreGuard=true;flash();say(`${A.short} calls The World. Time stops!`,a);arena.classList.add('timestop');await wait(650);
+    arena.classList.remove('timestop');arena.classList.add('frozen');sayBox(a,A.say);await wait(200);
+    await barrage(a,t,A.fist,1500);
+    flash();arena.classList.remove('frozen');await wait(150);
+    hurt(a,t,A.atk*2+rnd(4,10),o);if(!o.beamed){S.u[t].frozen=true;render();say(`Time moves again. ${S.f[t].short} can't move next turn.`,a)}await wait(500)},
+  async lightning(a,t,A,o){for(let i=0;i<3;i++){await wait(i?280:350);lightning(a,t);flash('#ffe14a');hurt(a,t,A.atk+rnd(4,8),o)}},
+  async strings(a,t,A,o){await wait(250);for(let i=0;i<4;i++){strings(a,t);await wait(320);if(i===0)bind(t);hurt(a,t,A.atk+rnd(1,4),o)}},
+  async bubbles(a,t,A,o){o.ignoreGuard=true;await wait(200);const hits=[];
+    for(let i=0;i<6;i++)hits.push(bubble(a,t,i*140).then(()=>hurt(a,t,A.atk+rnd(0,2),o)));await Promise.all(hits)},
+  async reflect(a,t,A,o){S.u[a].reflect=true;const aura=document.createElement('div');aura.className='aura';aura.id='aura-'+a;$('card-'+a).appendChild(aura);
+    flash('#ffd23b');float(a,'Reflect','gold');render();say(`${A.short} glows with golden life energy. Damage bounces back until ${A.short}'s next turn.`,a);await wait(500)},
+  async rock(a,t,A,o){sayBox(a,A.say);await boulder(a,t,()=>hurt(a,t,A.atk*5+rnd(0,6)-S.f[t].def,o))},
+  async nails(a,t,A,o){o.ignoreGuard=true;sayBox(a,A.say);lunge(a);const shots=[];
+    for(let i=0;i<10;i++){shots.push(wait(i*120).then(()=>nailShot(a,t,i)).then(()=>{hurt(a,t,3,o);if(i%3===0)sfx(t)}))}await Promise.all(shots)},
+  async act4(a,t,A,o){o.ignoreGuard=true;sayBox(a,A.say);flash('#c9b8ff');await wait(300);await act4(a,t,()=>hurt(a,t,A.atk*6+rnd(0,6),o))},
+  async flip(a,t,A,o){
+    const cur=S.f[a],u=S.u[a];let nf=byId['joseph-o'];if(cur.buffed)nf=buff(nf);
+    nf={...nf,hp:cur.hp+30,form:cur.buffed?'Final · Buffed':'Flipped'};
+    flash('#b56bff');$('card-'+a).classList.add('flipout');await wait(330);
+    S.team[a][S.act[a]].f=nf;S.f[a]=nf;u.hp+=30;
+    $('side-'+a).outerHTML=sideHTML(a);tiltOne(a);setMoves();retrigger(a,'flipin');render();
+    float(a,'+30 HP','good');sparks(vcenter(a).x-60,vcenter(a).y-80,120,160,12);
+    say(`Joseph flips his card! Old Joseph and Hermit Purple take over, with 30 more HP.`,a);await wait(500)},
+  async basic(a,t,A,o){await wait(250);lunge(a);flash(A.pal.glow);hurt(a,t,A.atk*4+rnd(0,8)-S.f[t].def,o)}
+};
+
+/* ---------- rival brain ---------- */
+function ai(){
+  if(!S||S.turn!=='c'||busy)return;
+  const me=S.u.c,F_=S.f.c,foe=S.u.p;let m='strike';
+  const canSig=me.en>=F_.cost,pi=partner('c');
+  if(pi>=0&&me.hp<F_.hp*.25&&S.team.c[pi].u.hp>S.team.c[pi].f.hp*.5&&!canSig&&Math.random()<.35)return act('c','tag');
+  if(F_.sig2&&me.en>=F_.cost2&&!foe.reflect)return act('c','special2');
+  if(F_.sig2&&me.en>=F_.cost&&me.en<F_.cost2&&me.en+ROUND_EN>=F_.cost2&&Math.random()<.6&&!foe.reflect)m='guard';
+  else if(foe.reflect)m=canSig&&F_.sig==='reflect'?'special':'guard';
+  else if(canSig&&F_.sig==='reflect')m=(foe.en>=S.f.p.cost||Math.random()<.4)?'special':'strike';
+  else if(canSig&&Math.random()<.8)m='special';
+  else if((me.hp<F_.hp*.35||foe.en>=S.f.p.cost)&&Math.random()<.4)m='guard';
+  else if(Math.random()<.15)m='guard';
+  act('c',m);
+}
+
+function stageEnd(w){
+  S.turn=null;render();
+  if(S.st.quick){const won=w==='p',W=S.f[w];say(`${W.short} wins the duel!`,w);
+    setTimeout(()=>{overlay.hidden=false;
+      modal.innerHTML=`<h2>${won?'Victory':'Defeat'}</h2><p>${esc(W.name)} and ${esc(W.stand)} take the rooftop.</p>
+        <div class="rowbtns"><button class="big" id="again">Rematch</button><button class="big ghost" id="pickAgain">New fighters</button><button class="big ghost" id="modes">Change mode</button></div>`;
+      $('again').onclick=()=>startStage(0);$('pickAgain').onclick=()=>picker('me');$('modes').onclick=modeChooser;$('again').focus()},900);
+    return}
+  const st=S.st,won=w==='p';M.score[w]+=st.pts;render();
+  say(`${won?'You win':'The rival wins'} ${st.final?'the final stage':'stage '+st.n} (+${st.pts}).`,w);
+  setTimeout(()=>{
+    overlay.hidden=false;
+    const last=M.stage>=STAGES.length-1;
+    if(!last){
+      modal.innerHTML=`<h2>Stage ${st.n} ${won?'won':'lost'}</h2><p class="scoreline">You ${M.score.p} · Rival ${M.score.c}</p>
+        <p>${M.stage===2?'Next is the final stage: your 7th card, heavily buffed, worth 2 points.':`Next up: ${STAGES[M.stage+1].slots.map(i=>fighterOf(M.deck.p[i]).short).join(' & ')} for you.`}</p>
+        <div class="rowbtns"><button class="big" id="next">${M.stage===2?'Start the final stage':'Start stage '+(st.n+1)}</button></div>`;
+      $('next').onclick=()=>startStage(M.stage+1);$('next').focus();
+    }else{
+      const champ=M.score.p>M.score.c;
+      modal.innerHTML=`<h2>${champ?'Victory':'Defeat'}</h2><p class="scoreline">You ${M.score.p} · Rival ${M.score.c}</p>
+        <p>${champ?'Your deck takes the rooftop.':'The rival deck takes the rooftop this time.'}</p>
+        <div class="rowbtns"><button class="big" id="again">Rematch</button><button class="big ghost" id="fresh">New rival deck</button><a class="big ghost" href="https://claude.ai/artifact/RFHXE9miFHK8Z3Ru9CmqYu#menu" target="_blank" rel="noopener">Main menu</a></div>`;
+      $('again').onclick=()=>{M.stage=0;M.score={p:0,c:0};startStage(0)};$('fresh').onclick=()=>{newMatch();startStage(0,false);lineup()};$('again').focus();
+    }
+  },1000);
+}
+
+function tilt(){tiltOne('p');tiltOne('c')}
+function tiltOne(s){{const c=$('card-'+s);
+    c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      c.style.setProperty('--ry',((x-.5)*16).toFixed(1)+'deg');c.style.setProperty('--rx',((.5-y)*16).toFixed(1)+'deg')});
+    c.addEventListener('pointerleave',()=>{c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')})}
+}
+
+$('aStrike').addEventListener('click',()=>!busy&&S?.turn==='p'&&act('p','strike'));
+$('aGuard').addEventListener('click',()=>!busy&&S?.turn==='p'&&act('p','guard'));
+$('aSpecial').addEventListener('click',()=>!busy&&S?.turn==='p'&&S.u.p.en>=S.f.p.cost&&act('p','special'));
+$('aSpecial2').addEventListener('click',()=>!busy&&S?.turn==='p'&&S.f.p.sig2&&S.u.p.en>=S.f.p.cost2&&act('p','special2'));
+$('aTag').addEventListener('click',()=>!busy&&S?.turn==='p'&&partner('p')>=0&&act('p','tag'));
+$('newBtn').addEventListener('click',()=>{if(!busy)modeChooser()});
+document.addEventListener('keydown',e=>{if(!overlay.hidden)return;
+  if(e.key==='1')$('aStrike').click();if(e.key==='2')$('aGuard').click();if(e.key==='3')$('aSpecial').click();if(e.key==='4'&&!$('aSpecial2').hidden)$('aSpecial2').click();if((e.key==='t'||e.key==='T')&&!$('aTag').hidden)$('aTag').click()});
+
+$('motes').innerHTML=Array.from({length:26},()=>`<i style="left:${Math.random()*100}%;animation-duration:${8+Math.random()*12}s;animation-delay:-${Math.random()*20}s;transform:scale(${.5+Math.random()})"></i>`).join('');
+
+/* first screen: the deck lineup, with stage 1 set up behind it */
+const route=()=>{const h=location.hash.slice(1);newMatch();startStage(0,false);
+ if(h==='quick')picker('me');else if(h==='duel'||h.startsWith('deck-'))lineup();else modeChooser()};
+route();addEventListener('hashchange',()=>{if(!busy)route()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JoJo card game main menu</title>
+<meta name="claude:search" content="The title screen and main menu of a JoJo themed card battle game. An animated, realistic deep-space scene with a blue nebula, a glowing planet edge, tumbling asteroids, comets with long tails and shooting stars, plus the Stone Mask, a Stand Arrow and a spiked bomb drifting through, sits behind a chunky slanted pink-to-white JOJO's logo with a red italic subtitle and a pink and gold 'Click any button to start' prompt; any key or click opens a menu with Start game and Deck written large and italic directly on screen, game-menu style; Start game leads to a choice of Quickplay or 4 Stage Duel in the same style. Deck is a deck builder: all nine cards fill the top half and a seven-slot deck the bottom; click a card to add or remove it, double-click to zoom in on a tilting, shining close-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bowlby+One&family=Kanit:ital,wght@0,400;0,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grand, theatrical, a little menacing; a fighting-game title screen.
+   IDEA: the cover of a Stand arcade cabinet floating in deep space.
+   PICTURE: animated photographic deep space: nebula, planet limb, tumbling asteroids, comets, shooting stars, and the Stone Mask, Stand Arrow and spiked bomb drifting through.
+   COLOUR and TYPE: black-blue space ground, rose pink #ff4fa3 and gold #ffd36b lead, aqua #5ff3ff sparks; Anton title, Kanit black italic menu.
+   LAYOUT: one full-screen stage; title high, prompt or menu centred, deck as a scroll of cards. */
+:root{color-scheme:dark;--bg:#010208;--ink:#f6efff;--pink:#ff4fa3;--gold:#ffd36b;--aqua:#5ff3ff;--vio:#9b5cff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Kanit,system-ui,sans-serif;overflow:hidden;user-select:none}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+#relics{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#relics img{position:absolute;left:0;top:0;will-change:transform;transform-origin:50% 50%}
+.stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .6s,transform .6s}
+.stage.off{opacity:0;transform:scale(1.04);pointer-events:none}
+.logo{position:relative;display:inline-block;margin:0 0 5vh;line-height:1;transform:rotate(-5deg)}
+.logo b{position:relative;display:block;font:clamp(58px,12.5vw,170px)/1 'Bowlby One',Anton,sans-serif;letter-spacing:-.03em;transform:skewX(-14deg);
+  color:#1a0420;-webkit-text-stroke:.16em #1a0420;filter:drop-shadow(.05em .07em 0 #05000a) drop-shadow(0 0 28px #ff2a8a88)}
+.logo b::after{content:attr(data-t);position:absolute;inset:0;-webkit-text-stroke:0;color:transparent;-webkit-background-clip:text;background-clip:text;
+  background:linear-gradient(172deg,#ff1286 0%,#ff2d95 32%,#ff8cc6 52%,#ffe6f3 68%,#fff 80%);-webkit-background-clip:text;background-clip:text}
+.logo span{display:block;text-align:right;margin:-.28em -.3em 0 0;font:italic 900 clamp(26px,4.6vw,50px)/.92 Kanit,sans-serif;color:#ff1a35;transform:skewX(-10deg);
+  text-shadow:3px 3px 0 #1a0420,-2px -2px 0 #1a0420,2px -2px 0 #1a0420,-2px 2px 0 #1a0420,0 3px 0 #1a0420,0 0 20px #ff1a3588}
+.logo em{display:block;font-style:inherit}
+@keyframes sheen{to{background-position:-200% 0}}
+.press{font:italic 900 clamp(22px,4.4vw,46px)/1.1 Kanit,sans-serif;margin:6vh 0 0;
+  background:linear-gradient(90deg,var(--pink),var(--gold),#fff6d8,var(--gold),var(--pink));background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 10px #ff4fa3aa) drop-shadow(0 0 26px #ffd36b66);animation:sheen 3s linear infinite,breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55;transform:scale(.97)}}
+.hint{position:fixed;bottom:18px;left:0;right:0;font-size:13px;color:#b9a8dd;opacity:.8}
+nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
+.opt{position:relative;display:inline-block;padding:4px 30px;font:italic 900 clamp(44px,10vw,104px)/1 Kanit,sans-serif;text-decoration:none;
+  color:#ffffff38;-webkit-text-stroke:1px #ffffff55;transform:skewX(-6deg) scale(.86);transition:transform .25s cubic-bezier(.2,.9,.3,1.3),color .2s,filter .2s;outline:none;cursor:pointer;background:none;border:0}
+.opt::after{content:"";position:absolute;left:-6%;right:-6%;top:52%;height:5px;border-radius:5px;transform:scaleX(0);transform-origin:left;
+  background:linear-gradient(90deg,transparent,var(--pink),var(--gold),var(--aqua),transparent);box-shadow:0 0 18px var(--pink);transition:transform .35s ease;z-index:-1}
+.opt.on{color:transparent;-webkit-text-stroke:0;background:linear-gradient(95deg,#fff,var(--gold) 35%,var(--pink) 75%,#fff);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;transform:skewX(-6deg) scale(1.06);filter:drop-shadow(0 0 14px #ff4fa3cc) drop-shadow(0 0 34px #ffd36b66);animation:sheen 4s linear infinite}
+.opt.on::after{transform:scaleX(1)}
+.opt.on::before{content:"";position:absolute;left:-.55em;top:50%;width:.32em;height:.32em;transform:translateY(-50%) rotate(45deg);background:var(--gold);box-shadow:0 0 14px var(--gold),0 0 30px var(--pink)}
+.sub{min-height:1.6em;margin-top:3vh;font-size:clamp(14px,1.8vw,18px);color:#d7c6ff;letter-spacing:.04em}
+.top{position:absolute;top:22px;left:0;right:0;font:italic 800 clamp(18px,3vw,28px)/1 Kanit,sans-serif;letter-spacing:.2em;color:#e9dcff;text-shadow:0 0 12px var(--vio)}
+#deck{justify-content:flex-start;padding:62px 16px 30px}
+#deck .top{top:20px}
+.backlink{position:absolute;top:8px;left:max(2vw,10px);font-size:clamp(26px,4vw,40px);padding:4px 14px 4px 30px}
+.half{width:100%;max-width:1240px;flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.hh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 10px;font:italic 800 clamp(16px,2vw,22px)/1.2 Kanit,sans-serif;color:#e9dcff;text-shadow:0 0 10px var(--vio);text-align:left}
+.hh small{font:400 13px/1.3 Kanit,sans-serif;color:#cdbdf0;text-shadow:none}
+#msg{color:var(--gold)}
+.row{flex:1;display:flex;align-items:center;gap:14px;overflow-x:auto;overflow-y:hidden;padding:12px 10px 16px;scrollbar-color:#ff4fa3 transparent;min-height:0}
+.mine{margin-top:8px;border-radius:22px;background:radial-gradient(70% 90% at 50% 100%,#ff4fa326,transparent 70%),linear-gradient(#ffffff0a,#ffffff03);box-shadow:inset 0 1px 0 #ffd36b55}
+#deckrow{justify-content:safe center}
+:root{--cw:max(64px,min(calc((50vh - 120px)*.64),calc((min(100vw,1240px) - 150px)/7)))}
+.card,.slot{flex:none;width:var(--cw);aspect-ratio:3/4.6;border-radius:12px}
+.card{position:relative;display:flex;flex-direction:column;text-align:center;font:inherit;cursor:pointer;color:var(--ink);padding:5px;border:0;
+  background:linear-gradient(140deg,var(--a),var(--b));box-shadow:0 0 0 1px #ffffff40,0 12px 30px #0008;transition:transform .22s,box-shadow .22s,filter .22s;outline:none}
+.card:hover,.card.on{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 0 0 2px #fff,0 0 26px var(--a),0 16px 40px #000a}
+.card .ph{position:relative;flex:1;border-radius:8px;overflow:hidden;background:radial-gradient(circle at 50% 30%,var(--b),#120626)}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.card .ph i{position:absolute;inset:0;display:grid;place-items:center;font:normal calc(var(--cw)*.3) Anton,sans-serif;color:#ffffffcc}
+.card .no{position:absolute;top:5px;left:6px;font:600 11px Kanit,sans-serif;padding:0 7px;border-radius:9px;background:#0009}
+.card h3{margin:5px 2px 0;font:italic 800 clamp(11px,calc(var(--cw)*.085),17px)/1.15 Kanit,sans-serif;text-shadow:0 1px 3px #0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p{margin:1px 2px 3px;font-size:clamp(10px,calc(var(--cw)*.065),13px);opacity:.9;text-shadow:0 1px 3px #0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.used{filter:grayscale(.85) brightness(.45)}
+.card.used::after{content:"In deck";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-8deg);font:italic 900 clamp(12px,calc(var(--cw)*.11),20px) Kanit,sans-serif;color:var(--gold);white-space:nowrap}
+.card.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{from{transform:translateY(-40px) scale(.6) rotate(-8deg);opacity:0}}
+.slot{display:grid;place-items:center;border:2px dashed #ffffff3a;color:#ffffff40;font:italic 900 calc(var(--cw)*.3) Kanit,sans-serif;background:#ffffff06}
+#zoom{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#05021ad9;backdrop-filter:blur(6px);perspective:1100px;opacity:0;pointer-events:none;transition:opacity .25s}
+#zoom.show{opacity:1;pointer-events:auto}
+.big{--rx:8deg;--ry:-16deg;--mx:30%;--my:20%;transform:rotateX(var(--rx)) rotateY(var(--ry)) scale(.9);transform-style:preserve-3d;transition:transform .12s ease-out}
+#zoom.show .big{transform:rotateX(var(--rx)) rotateY(var(--ry))}
+.big .card{--cw:min(46vh,80vw);cursor:grab;box-shadow:0 0 0 2px #fff,0 0 60px var(--a),0 40px 80px #000c}
+.big .card:hover{transform:none}
+.big .card::before{content:"";position:absolute;inset:0;border-radius:12px;z-index:2;pointer-events:none;mix-blend-mode:overlay;
+  background:radial-gradient(circle at var(--mx) var(--my),#ffffffcc,transparent 45%),linear-gradient(115deg,transparent 30%,#ff4fa355 45%,#5ff3ff55 55%,transparent 70%)}
+.zact{display:flex;gap:clamp(16px,4vw,40px);flex-wrap:wrap;justify-content:center}
+.zact .opt{font-size:clamp(22px,3.6vw,34px);padding:2px 12px;transform:skewX(-6deg)}
+.zact .opt::before{display:none}
+.zact .opt{color:#f3e9ff;-webkit-text-stroke:0;text-shadow:0 0 14px var(--pink),0 0 2px #fff}
+.zact .opt:hover,.zact .opt:focus-visible{color:var(--gold);text-shadow:0 0 18px var(--gold),0 0 30px var(--pink)}
+@media(max-width:600px){.opt{padding:4px 18px}.card p{display:none}.row{gap:8px}.hh small{display:none}.hh #msg{display:inline}
+  :root{--cw:calc((100vw - 100px)/4)}#deckrow{flex-wrap:wrap;align-content:center;overflow:visible}.row .card .no{font-size:9px;padding:0 4px;top:3px;left:3px}.row .card h3{font-size:10px}.zact .opt{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.press{filter:drop-shadow(0 2px 0 #5a1236) drop-shadow(0 0 3px #5a1236) drop-shadow(0 0 16px #ff4fa3aa)!important}
+.opt{color:#ffffff70;-webkit-text-stroke:0;filter:drop-shadow(0 2px 0 #2a1440) drop-shadow(0 0 8px #1a0a3a88)}
+.opt.on{filter:drop-shadow(0 2px 0 #5a1236) drop-shadow(0 0 3px #5a1236) drop-shadow(0 0 22px #ffd36baa)}
+.hint,.sub,.top,.hh{text-shadow:0 1px 2px #0a1a3acc,0 0 10px #0a1a3a88!important;color:#fff!important}
+#deck{background:linear-gradient(#01030c44,#01030c88)}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="relics" aria-hidden="true"></div>
+
+<section class="stage" id="title" aria-label="Title screen">
+  <h1 class="logo" aria-label="JOJO's Bizarre Card Duel"><b data-t="JOJO's">JOJO's</b><span><em>Bizarre</em><em>Card Duel</em></span></h1>
+  <p class="press">Click any button to start</p>
+  <div class="hint">Any key, click or tap</div>
+</section>
+
+<section class="stage off" id="menu" aria-label="Main menu">
+  <div class="top">Main menu</div>
+  <nav id="nav">
+    <a class="opt" href="#mode" data-sub="Choose Quickplay or a 4 Stage Duel">Start game</a>
+    <a class="opt" href="#deck" data-sub="Build your seven-card deck">Deck</a>
+  </nav>
+  <div class="sub" id="sub"></div>
+  <div class="hint">↑ ↓ to choose · Enter to confirm · Esc to go back</div>
+</section>
+
+<section class="stage off" id="mode" aria-label="Choose a mode">
+  <a class="opt backlink" href="#menu" id="mback">Back</a>
+  <div class="top">Choose a mode</div>
+  <nav id="modenav">
+    <a class="opt" href="https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz#quick" target="_blank" rel="noopener" data-sub="One fighter against one rival">Quickplay</a>
+    <a class="opt" href="https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz#duel" target="_blank" rel="noopener" data-sub="Your 7-card deck: three tag stages, then a buffed final">4 Stage Duel</a>
+  </nav>
+  <div class="sub" id="msub"></div>
+  <div class="hint">↑ ↓ to choose · Enter to confirm · Esc to go back</div>
+</section>
+
+<section class="stage off" id="deck" aria-label="Deck">
+  <a class="opt backlink" href="#menu" id="back">Back</a>
+  <div class="top">Deck</div>
+  <div class="half">
+    <div class="hh"><span>All cards</span><small>Click to add to your deck · double-click to zoom</small></div>
+    <div class="row" id="col"></div>
+  </div>
+  <div class="half mine">
+    <div class="hh" style="padding-top:8px"><span>Your deck <b id="count">0 / 7</b></span><small id="msg">Click a deck card to take it out</small></div>
+    <div class="row" id="deckrow"></div>
+  </div>
+  <div class="hint">Arrows to move · Enter adds or removes · Z zooms · Esc goes back</div>
+</section>
+
+<div id="zoom" aria-hidden="true">
+  <div class="big" id="big"></div>
+  <div class="zact"><a class="opt" href="#" id="zAdd">Add to deck</a><a class="opt" href="#" id="zOpen" target="_blank" rel="noopener">Open full card</a><a class="opt" href="#" id="zClose">Close</a></div>
+</div>
+
+<script>
+{
+const CARDS=[
+ ["001","Jotaro Kujo","Star Platinum","jotaro.jpg","#b06bff","#3fd0ff","THPaVePZBjopVgCDKJAxqT"],
+ ["002","Dio Brando","The World","dio.jpg","#ffcf4a","#a8741a","QNKtnzjieGDPVKcpmovAJw"],
+ ["003","Jonathan Joestar","Hamon","jonathan.jpg","#ffd36b","#2f5bd8","NjMT8DtxvV1sCixqSKKuVT"],
+ ["004","Joseph Joestar","Hamon · Hermit Purple","joseph-young.jpg","#ff9a3c","#18b3a8","9BTpUeB57C2fvmT5MukXsY"],
+ ["005","Josuke Higashikata","Crazy Diamond","josuke.jpg","#ff6fb5","#6fc8ff","GnzY2oXnahD3SCtSyXPWef"],
+ ["006","Giorno Giovanna","Gold Experience","giorno.jpg","#ff6f9f","#f2c14e","DQwCqvS9rbpLkosJpcc8Nj"],
+ ["007","Jolyne Cujoh","Stone Free","jolyne.jpg","#22c98a","#5ff3ff","WeADykHsS7srhDrqASXNjv"],
+ ["008","Johnny Joestar","Tusk","johnny.jpg","#3b4fa8","#c7b8ff","UGuYqVz7jTehRA9LyU4nhV"],
+ ["009","Josuke Higashikata","Soft & Wet","gappy.jpg","#3fa0ff","#ff8fc8","Ta8b6MeeZQrhuC6QjpSYYv"]];
+const $=s=>document.querySelector(s);
+const byNo=n=>CARDS.find(c=>c[0]===n);
+const KEY='jojoDeck';let deck=[];
+try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))deck=[...new Set(v)].filter(byNo).slice(0,7)}catch(e){}
+const BATTLE='https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz';
+const linkStart=()=>{const a=document.querySelectorAll('#modenav .opt')[1];if(a)a.href=BATTLE+(deck.length?'#deck-'+deck.join('-'):'#duel')};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(deck))}catch(e){}linkStart()};
+linkStart();
+const cardHTML=(c,w,cls='')=>{const[n,name,st,img,a,b]=c;return `<button type="button" class="card${cls}" data-n="${n}" data-w="${w}" style="--a:${a};--b:${b}" aria-label="${name}, ${st}">
+ <div class="ph"><i>${name[0]}</i><img src="${img}" alt="" onerror="this.remove()"><span class="no">No. ${n}</span></div><h3>${name}</h3><p>${st}</p></button>`};
+
+/* animated deep space: nebula, planet, asteroids, comets, shooting stars */
+const cv=$('#sky'),cx=cv.getContext('2d'),base=document.createElement('canvas'),bx=base.getContext('2d');let W,H,D,tw=[],rocks=[],comets=[],meteors=[],nextComet=0,nextMeteor=0;
+const hash=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+ return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
+const fbm=(x,y,o=6)=>{let a=.5,s=0;for(let k=0;k<o;k++){s+=a*vn(x,y);x*=2.03;y*=2.03;a*=.5}return s};
+const seed=Math.random()*100,R=Math.random;
+const nebula=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),P=im.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=x/w*3.2+seed,ny=y/h*3.2*h/w+seed;
+  const wx=fbm(nx+1.7,ny+9.2,5),wy=fbm(nx+8.3,ny+2.8,5);let d=fbm(nx+2.4*wx,ny+2.4*wy);
+  const band=Math.exp(-((y/h-.5-(x/w-.5)*.55)**2)/.05);d=Math.max(0,d-.4)*2.6*(.3+band);
+  const lane=Math.max(0,fbm(nx*2.3+5,ny*2.3+1)-.5)*3.2;d*=1-Math.min(.9,lane);
+  const m=Math.max(0,fbm(nx*.8+20,ny*.8+4,4)-.48)*3;const k=(y*w+x)*4;
+  P[k]=Math.min(255,3+40*d*d+150*d*m+220*d**4);P[k+1]=Math.min(255,5+55*d+110*d*d+190*d**4);P[k+2]=Math.min(255,12+170*d+110*d*d+60*d*m);P[k+3]=255}
+ g.putImageData(im,0,0);return c};
+const glow=(g,x,y,r,col,a)=>{g.globalAlpha=a;const q=g.createRadialGradient(x,y,0,x,y,r*3);q.addColorStop(0,col);q.addColorStop(.25,col);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r*3,y-r*3,r*6,r*6)};
+const COLS=['#ffffff','#dbe8ff','#b9d2ff','#9cc2ff','#ffe6c8'];
+const planet=(g)=>{const r=Math.min(W,H)*.5,x=W*.94,y=H*1.08;
+ g.save();g.globalAlpha=1;const at=g.createRadialGradient(x,y,r*.95,x,y,r*1.18);at.addColorStop(0,'rgba(90,170,255,.55)');at.addColorStop(1,'rgba(40,110,255,0)');g.fillStyle=at;g.beginPath();g.arc(x,y,r*1.18,0,6.28);g.fill();
+ g.beginPath();g.arc(x,y,r,0,6.28);g.clip();const b=g.createLinearGradient(x-r,y-r,x+r*.4,y+r*.4);b.addColorStop(0,'#3d7fb8');b.addColorStop(.35,'#183d66');b.addColorStop(.7,'#071528');b.addColorStop(1,'#02060d');g.fillStyle=b;g.fillRect(x-r,y-r,2*r,2*r);
+ g.filter='blur('+Math.round(r/40)+'px)';for(let i=0;i<18;i++){g.globalAlpha=.05+R()*.07;g.fillStyle=R()<.5?'#9fd0ff':'#0a1a30';const yy=y-r+R()*2*r;g.fillRect(x-r,yy,2*r,(6+R()*30)*D)}g.filter='none';
+ g.globalAlpha=1;const sh=g.createRadialGradient(x+r*.35,y+r*.35,r*.2,x+r*.2,y+r*.2,r*1.15);sh.addColorStop(0,'rgba(0,0,0,.9)');sh.addColorStop(.6,'rgba(0,0,0,.5)');sh.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=sh;g.fillRect(x-r,y-r,2*r,2*r);
+ g.restore();g.globalAlpha=.7;g.strokeStyle='rgba(150,210,255,.8)';g.lineWidth=2*D;g.beginPath();g.arc(x,y,r,Math.PI*1.02,Math.PI*1.45);g.stroke();g.globalAlpha=1};
+const rockSprite=S=>{const c=document.createElement('canvas');c.width=c.height=S*2;const g=c.getContext('2d'),n=16,o=R()*9,pts=[];
+ for(let i=0;i<n;i++){const a=i/n*6.283,r=S*(.72+.28*fbm(Math.cos(a)*1.4+o,Math.sin(a)*1.4+o,3)*1.3);pts.push([S+Math.cos(a)*r*(1+.25*Math.cos(a)),S+Math.sin(a)*r*.85])}
+ g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.save();g.clip();
+ const f=g.createRadialGradient(S*.6,S*.55,S*.1,S,S,S*1.2);const tone=R()<.5?['#a39486','#5a4d42','#1d1713']:['#9a9ca3','#4d5058','#16171b'];f.addColorStop(0,tone[0]);f.addColorStop(.5,tone[1]);f.addColorStop(1,tone[2]);g.fillStyle=f;g.fillRect(0,0,2*S,2*S);
+ for(let i=0;i<S*S/40;i++){g.fillStyle=R()<.5?'rgba(0,0,0,.18)':'rgba(255,255,255,.07)';g.fillRect(R()*2*S,R()*2*S,1.5,1.5)}
+ for(let i=0;i<5+R()*6;i++){const cx2=S*.35+R()*S*1.3,cy=S*.35+R()*S*1.3,cr=S*(.05+R()*.17);
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(cx2,cy,cr,0,6.28);g.fill();g.strokeStyle='rgba(255,240,220,.18)';g.lineWidth=Math.max(1,cr*.18);g.beginPath();g.arc(cx2-cr*.12,cy-cr*.12,cr,Math.PI*.9,Math.PI*1.7);g.stroke()}
+ const sh=g.createLinearGradient(S*.4,S*.4,S*1.8,S*1.8);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,10,.85)');g.fillStyle=sh;g.fillRect(0,0,2*S,2*S);g.restore();
+ g.strokeStyle='rgba(140,190,255,.35)';g.lineWidth=1.5;g.beginPath();pts.slice(9,15).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();return c};
+const newRock=first=>{const z=.2+R()*.8,S=Math.round((10+R()*40)*z*D+6*D),sp=(6+26*z)*D;const fromLeft=R()<.5;
+ return{img:rockSprite(S),S,z,x:first?R()*W:(fromLeft?-S*2:W+S*2),y:R()*H,vx:(fromLeft?1:-1)*sp*(.6+R()*.6),vy:(R()-.5)*sp*.5,a:R()*6.28,va:(R()-.5)*.6}};
+const fit=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.width=base.width=Math.round(innerWidth*D);H=cv.height=base.height=Math.round(innerHeight*D);
+ bx.fillStyle='#010208';bx.fillRect(0,0,W,H);bx.imageSmoothingQuality='high';
+ const nw=Math.min(440,Math.round(innerWidth/3)),nh=Math.round(nw*H/W);bx.drawImage(nebula(nw,nh),0,0,W,H);
+ const n=Math.round(innerWidth*innerHeight/230);
+ for(let i=0;i<n;i++){const r=(R()**3*1.1+.22)*D;glow(bx,R()*W,R()*H,r,COLS[R()*5|0],.2+R()*.65)}
+ for(let i=0;i<10;i++){const x=R()*W,y=R()*H,r=(1.5+R()*1.6)*D;glow(bx,x,y,r*2.6,'#cfe0ff',.3);glow(bx,x,y,r,'#fff',1);
+  bx.globalAlpha=.4;bx.fillStyle='#cfe0ff';bx.fillRect(x-r*12,y-.5*D,r*24,D);bx.fillRect(x-.5*D,y-r*12,D,r*24)}
+ bx.globalAlpha=1;planet(bx);
+ const v=bx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.78);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,3,.7)');bx.fillStyle=v;bx.fillRect(0,0,W,H);
+ tw=Array.from({length:Math.round(innerWidth*innerHeight/6000)},()=>({x:R()*W,y:R()*H,r:(.6+R()*1.1)*D,t:R()*6.28,s:.6+R()*1.8,c:COLS[R()*4|0]}));
+ rocks=Array.from({length:innerWidth<600?7:13},()=>newRock(true)).sort((a,b)=>a.z-b.z)};
+const ro=new ResizeObserver(fit);ro.observe(document.body);fit();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spawnComet=()=>{const fromLeft=R()<.5,ang=(fromLeft?0:Math.PI)+(R()*.5+.15)*(fromLeft?1:-1),sp=(90+R()*90)*D;
+ const first=!comets.length&&!nextComet;comets.push({x:first?W*(fromLeft?.15:.85):fromLeft?-80*D:W+80*D,y:first?H*.12:R()*H*.6,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,L:(220+R()*260)*D,s:(2.2+R()*1.6)*D,bits:[]})};
+const tail=(x,y,dx,dy,L,w,c0,c1)=>{const ex=x-dx*L,ey=y-dy*L,nx=-dy,ny=dx;const g=cx.createLinearGradient(x,y,ex,ey);g.addColorStop(0,c0);g.addColorStop(1,c1);
+ cx.fillStyle=g;cx.beginPath();cx.moveTo(x+nx*w,y+ny*w);cx.quadraticCurveTo(x-dx*L*.5+nx*w*1.6,y-dy*L*.5+ny*w*1.6,ex,ey);cx.quadraticCurveTo(x-dx*L*.5-nx*w*.6,y-dy*L*.5-ny*w*.6,x-nx*w,y-ny*w);cx.fill()};
+const drawScene=(t,dt)=>{cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+ const k=1.04+.015*Math.sin(t/26000),ox=(W*(k-1))/2+Math.sin(t/34000)*W*.01,oy=(H*(k-1))/2+Math.cos(t/29000)*H*.01;cx.drawImage(base,-ox,-oy,W*k,H*k);
+ for(const s of tw)glow(cx,s.x,s.y,s.r,s.c,.2+.8*Math.abs(Math.sin(s.t+t/1000*s.s)));cx.globalAlpha=1;
+ for(let i=0;i<rocks.length;i++){const r=rocks[i];r.x+=r.vx*dt;r.y+=r.vy*dt;r.a+=r.va*dt;
+  if(r.x<-r.S*3||r.x>W+r.S*3||r.y<-r.S*3||r.y>H+r.S*3){rocks[i]=newRock(false);continue}
+  cx.save();cx.globalAlpha=.45+.55*r.z;cx.translate(r.x,r.y);cx.rotate(r.a);cx.drawImage(r.img,-r.S,-r.S);cx.restore()}
+ cx.globalCompositeOperation='lighter';
+ if(t>nextComet){spawnComet();nextComet=t+5000+R()*7000}
+ comets=comets.filter(c=>c.x>-c.L*1.5&&c.x<W+c.L*1.5&&c.y<H+c.L);
+ for(const c of comets){c.x+=c.vx*dt;c.y+=c.vy*dt;const sp=Math.hypot(c.vx,c.vy),dx=c.vx/sp,dy=c.vy/sp;
+  cx.globalAlpha=1;tail(c.x,c.y,dx,dy+.06,c.L*.8,c.s*5,'rgba(255,236,210,.28)','rgba(255,220,180,0)');tail(c.x,c.y,dx,dy,c.L,c.s*2.2,'rgba(140,200,255,.85)','rgba(60,120,255,0)');
+  if(R()<.8)c.bits.push({x:c.x,y:c.y,vx:-c.vx*.08+(R()-.5)*30*D,vy:-c.vy*.08+(R()-.5)*30*D,l:1});
+  c.bits=c.bits.filter(b=>(b.l-=dt*.9)>0);for(const b of c.bits){b.x+=b.vx*dt;b.y+=b.vy*dt;glow(cx,b.x,b.y,1.1*D,'#bfe0ff',b.l*.8)}
+  glow(cx,c.x,c.y,c.s*6,'rgba(120,190,255,.5)',.6);glow(cx,c.x,c.y,c.s,'#ffffff',1)}
+ if(t>nextMeteor){const a=.5+R()*.5;meteors.push({x:R()*W,y:R()*H*.5,vx:Math.cos(a)*900*D*(R()<.5?1:-1),vy:Math.sin(a)*900*D,l:1});nextMeteor=t+1500+R()*3000}
+ meteors=meteors.filter(m=>(m.l-=dt*1.6)>0);
+ for(const m of meteors){m.x+=m.vx*dt;m.y+=m.vy*dt;const g=cx.createLinearGradient(m.x,m.y,m.x-m.vx*.12,m.y-m.vy*.12);g.addColorStop(0,`rgba(255,255,255,${m.l})`);g.addColorStop(1,'rgba(150,200,255,0)');
+  cx.strokeStyle=g;cx.lineWidth=1.6*D;cx.globalAlpha=1;cx.beginPath();cx.moveTo(m.x,m.y);cx.lineTo(m.x-m.vx*.12,m.y-m.vy*.12);cx.stroke()}
+ cx.globalCompositeOperation='source-over';cx.globalAlpha=1};
+/* drifting JoJo relics */
+const RELICS=[['mask.webp',210],['arrow.webp',230],['ball.webp',110],['mask.webp',150],['arrow.webp',170],['ball.webp',80]];
+const box=$('#relics');
+const spawn=(o,first)=>{o.z=.35+Math.random()*.65;const ang=Math.random()*6.28,sp=10+34*o.z;o.vx=Math.cos(ang)*sp;o.vy=Math.sin(ang)*sp*.6;
+ const m=o.base*o.z;o.x=first?Math.random()*innerWidth:(o.vx>0?-m:innerWidth+m*.2);o.y=Math.random()*innerHeight-m/2;
+ o.rot=o.el.src.includes('mask')?(Math.random()-.5)*30:Math.random()*360;o.upright=o.el.src.includes('mask');o.vr=(Math.random()<.5?-1:1)*(4+Math.random()*12);o.tilt=Math.random()*6.28;
+ o.el.style.width=Math.round(m*(innerWidth<600?.6:1))+'px';o.el.style.zIndex=Math.round(o.z*10);o.op=.45+.5*o.z;
+ o.el.style.filter=`blur(${((1-o.z)*2.6).toFixed(1)}px) brightness(${(.55+.45*o.z).toFixed(2)}) drop-shadow(0 0 ${Math.round(8+16*o.z)}px rgba(90,160,255,.6))`};
+const relics=RELICS.map(([src,b])=>{const el=new Image();el.src=src;el.alt='';el.decoding='async';box.appendChild(el);const o={el,base:b};spawn(o,true);return o});
+let last=0;
+const frame=t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ drawScene(t,dt);
+ for(const o of relics){o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.upright?Math.sin(o.tilt*.8)*o.vr*dt*.4:o.vr*dt;o.tilt+=dt*.5;const m=o.base*o.z*1.3;
+  if(o.x<-m*1.5||o.x>innerWidth+m||o.y<-m*1.5||o.y>innerHeight+m)spawn(o,false);
+  const w=o.base*o.z,dx=(o.x+w/2-innerWidth/2)/innerWidth,dy=(o.y+w*.6-innerHeight*.48)/innerHeight,dd=Math.hypot(dx*1.3,dy*1.6);o.el.style.opacity=(o.op*Math.min(1,Math.max(.12,(dd-.12)/.3))).toFixed(2);
+  o.el.style.transform=`translate3d(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px,0) rotate(${o.rot.toFixed(1)}deg) rotateY(${(Math.sin(o.tilt)*16).toFixed(1)}deg)`}
+ if(!still)requestAnimationFrame(frame)};
+requestAnimationFrame(frame);
+
+/* screens */
+let screen='title',sel=0;const opts=[...document.querySelectorAll('#nav .opt')];
+const mopts=[...document.querySelectorAll('#modenav .opt')];let msel=0;
+const focusM=i=>{msel=(i+mopts.length)%mopts.length;mopts.forEach((o,k)=>o.classList.toggle('on',k===msel));$('#msub').textContent=mopts[msel].dataset.sub};
+const show=id=>{screen=id;for(const s of document.querySelectorAll('.stage'))s.classList.toggle('off',s.id!==id);
+ try{history.replaceState(null,'',id==='title'?location.pathname:'#'+id)}catch(e){}
+ if(id==='menu')focusOpt(sel);if(id==='mode')focusM(msel);if(id==='deck'){zone='col';idx=0;keyMode=false;render()}else unzoom()};
+const focusOpt=i=>{sel=(i+opts.length)%opts.length;opts.forEach((o,k)=>o.classList.toggle('on',k===sel));$('#sub').textContent=opts[sel].dataset.sub};
+let zone='col',idx=0,popped=null,msgT;
+const say=t=>{const m=$('#msg');m.textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>m.textContent='Click a deck card to take it out',2600)};
+const render=()=>{$('#col').innerHTML=CARDS.map(c=>cardHTML(c,'col',deck.includes(c[0])?' used':'')).join('');
+ let h=deck.map(n=>cardHTML(byNo(n),'deck',n===popped?' pop':'')).join('');for(let i=deck.length;i<7;i++)h+=`<div class="slot">${i+1}</div>`;
+ $('#deckrow').innerHTML=h;$('#count').textContent=deck.length+' / 7';popped=null;mark(false)};
+const zoneEls=z=>z==='back'?[$('#back')]:[...document.querySelectorAll(z==='col'?'#col .card':'#deckrow .card')];
+const mark=scroll=>{if(zone==='deck'&&!deck.length)zone='col';const els=zoneEls(zone);idx=Math.max(0,Math.min(els.length-1,idx));
+ document.querySelectorAll('#deck .on').forEach(x=>x.classList.remove('on'));if(!keyMode)return;const el=els[idx];if(el){el.classList.add('on');if(scroll&&zone!=='back')el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}};
+let keyMode=false;
+const toggle=(n,w)=>{const c=byNo(n);if(w==='deck'||deck.includes(n)){deck=deck.filter(x=>x!==n);say(c[1]+' left your deck')}
+ else if(deck.length>=7){say('Your deck is full: take a card out first');return}
+ else{deck.push(n);popped=n;say(c[1]+' joined your deck')}save();render()};
+let zn=null;
+const zoom=n=>{zn=n;const c=byNo(n);$('#big').innerHTML=cardHTML(c,'zoom');$('#zOpen').href='https://claude.ai/artifact/'+c[6];
+ $('#zAdd').textContent=deck.includes(n)?'Remove from deck':'Add to deck';$('#zoom').classList.add('show');$('#zoom').setAttribute('aria-hidden','false')};
+const unzoom=()=>{zn=null;$('#zoom').classList.remove('show');$('#zoom').setAttribute('aria-hidden','true')};
+let pend=null;
+$('#deck').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;keyMode=false;const key=c.dataset.n+c.dataset.w;
+ if(pend&&pend.key===key){clearTimeout(pend.t);pend=null;zoom(c.dataset.n);return}
+ if(pend){clearTimeout(pend.t);pend.run()}
+ const run=()=>toggle(c.dataset.n,c.dataset.w);pend={key,run,t:setTimeout(()=>{pend=null;run()},260)}});
+const big=$('#big'),zb=$('#zoom');
+zb.addEventListener('pointermove',e=>{const r=big.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ big.style.setProperty('--ry',(Math.max(-1,Math.min(1,x*2-1))*22).toFixed(1)+'deg');big.style.setProperty('--rx',(Math.max(-1,Math.min(1,1-y*2))*16).toFixed(1)+'deg');
+ big.style.setProperty('--mx',(x*100).toFixed(0)+'%');big.style.setProperty('--my',(y*100).toFixed(0)+'%')});
+zb.addEventListener('pointerleave',()=>{['--rx','--ry','--mx','--my'].forEach(p=>big.style.removeProperty(p))});
+zb.addEventListener('click',e=>{if(e.target===zb)unzoom()});
+$('#zClose').addEventListener('click',e=>{e.preventDefault();unzoom()});
+$('#zAdd').addEventListener('click',e=>{e.preventDefault();if(zn){const n=zn;toggle(n,deck.includes(n)?'deck':'col');$('#zAdd').textContent=deck.includes(n)?'Remove from deck':'Add to deck'}});
+opts.forEach((o,k)=>o.addEventListener('mouseenter',()=>focusOpt(k)));
+opts[1].addEventListener('click',e=>{e.preventDefault();show('deck')});
+opts[0].addEventListener('click',e=>{e.preventDefault();show('mode')});
+mopts.forEach((o,k)=>o.addEventListener('mouseenter',()=>focusM(k)));
+$('#mback').addEventListener('click',e=>{e.preventDefault();show('menu')});
+$('#back').addEventListener('click',e=>{e.preventDefault();show('menu')});
+$('#title').addEventListener('pointerdown',()=>{if(screen==='title')show('menu')});
+addEventListener('keydown',e=>{const k=e.key;
+ if(screen==='title'){if(!['Shift','Control','Alt','Meta','Tab'].includes(k)){e.preventDefault();show('menu')}return}
+ if(screen==='menu'){
+  if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();focusOpt(sel-1)}
+  else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();focusOpt(sel+1)}
+  else if(k==='Enter'||k===' '){e.preventDefault();opts[sel].click()}
+  else if(k==='Escape'||k==='Backspace'){show('title')}return}
+ if(screen==='mode'){
+  if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();focusM(msel-1)}
+  else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();focusM(msel+1)}
+  else if(k==='Enter'||k===' '){e.preventDefault();mopts[msel].click()}
+  else if(k==='Escape'||k==='Backspace'){show('menu')}return}
+ if(screen==='deck'){
+  if(zn){if(k==='Escape'||k==='z'||k==='Z'||k==='Backspace'){e.preventDefault();unzoom()}else if(k==='Enter'||k===' '){e.preventDefault();$('#zAdd').click()}return}
+  const Z=['back','col','deck'];keyMode=true;
+  if(k==='ArrowRight'||k==='d'||k==='D'){e.preventDefault();idx++;mark(true)}
+  else if(k==='ArrowLeft'||k==='a'||k==='A'){e.preventDefault();idx--;mark(true)}
+  else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();zone=Z[Math.min(2,Z.indexOf(zone)+1)];mark(true)}
+  else if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();zone=Z[Math.max(0,Z.indexOf(zone)-1)];mark(true)}
+  else if(k==='Enter'||k===' '){e.preventDefault();if(zone==='back')return show('menu');const el=zoneEls(zone)[idx];if(el){toggle(el.dataset.n,el.dataset.w);mark(true)}}
+  else if(k==='z'||k==='Z'){const el=zoneEls(zone)[idx];if(el&&zone!=='back')zoom(el.dataset.n)}
+  else if(k==='Escape'||k==='Backspace'){show('menu')}}});
+const start=location.hash.slice(1);if(start==='menu'||start==='deck'||start==='mode')show(start);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h==='menu'||h==='deck'||h==='mode')&&h!==screen)show(h)});
+}
+</script>
+</body>
+</html>

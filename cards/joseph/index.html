@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joseph card</title>
+<meta name="claude:search" content="A two-sided trading card for a card game that flips over. The front shows young Joseph Joestar in sunlit orange and teal foil with Hamon in shimmering letters; the back shows old Joseph Joestar in violet and vine green foil with Hermit Purple. Each side has its own picture, name banner and ATK, DEF, SPD and HP stats; press Flip to turn it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a collectible game card, one lovely object, matching the Jotaro card
+   IDEA a double-sided holo-foil rare: young Joseph on the front, old Joseph on the back
+   PICTURE the card itself, centred, flipping in 3D, each side with its own foil
+   COLOUR dark stage; front sunlit orange and teal (Hamon), back violet and vine green (Hermit Purple)
+   TYPE Anton for the name, Archivo for small card text
+   LAYOUT one card centred, a Flip button under it, at every width */
+:root{color-scheme:dark;--bg:#0b0a12;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 40%,var(--glow,#123238) 0%,var(--bg) 70%);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;display:grid;place-items:center;align-content:center;gap:16px;padding:24px 16px;overflow:hidden;transition:background .6s}
+body.old{--glow:#2c1a48}
+.stage{perspective:1100px}
+.card{--rx:0deg;--ry:0deg;--mx:50%;--my:50%;width:min(340px,82vw,calc((100vh - 120px)*5/7));aspect-ratio:5/7;position:relative;transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .15s ease-out}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.2,.2,1)}
+.flipped .inner{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:conic-gradient(from 200deg at var(--mx) var(--my),var(--frame));box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 50px -10px var(--cglow)}
+.back{transform:rotateY(180deg)}
+.young{--frame:#ffe9a0,#ffb03b,#ff7a1a,#14b8a6,#9ff5e8,#ffd23b,#0e7c86,#fff0c2,#ffe9a0;--face:#ffe7a0 0%,#ffae4a 22%,#5fe0cf 44%,#ffd27a 62%,#159f9a 82%,#ffc04a 100%;--dk:#0b2626;--bar:rgba(255,248,230,.6);--gem:#fff,#ffd23b 50%,#ff7a1a;--nglow:rgba(255,200,110,.95);--stat:rgba(255,250,236,.74);--shiny:#ff7a1a 0%,#ffd23b 20%,#fff6c2 34%,#fff 46%,#9ff5e8 60%,#14b8a6 76%,#ff7a1a 100%;--sglow:rgba(255,215,130,.7);--cglow:rgba(255,180,80,.5)}
+.old{--frame:#c79bff,#8a3bff,#4a1fa8,#3bdc8a,#9bffcf,#b56bff,#1f9e5c,#e0c2ff,#c79bff;--face:#d9b8ff 0%,#9b5bff 22%,#57e0a0 42%,#c9a0ff 60%,#6a2fd1 80%,#8ef0bf 100%;--dk:#1a0d33;--bar:rgba(245,235,255,.6);--gem:#fff,#3bdc8a 50%,#0f7a45;--nglow:rgba(200,150,255,.95);--stat:rgba(245,238,255,.74);--shiny:#6a2fd1 0%,#b56bff 20%,#e9d6ff 34%,#fff 46%,#8ef0bf 58%,#3bdc8a 74%,#6a2fd1 100%;--sglow:rgba(200,160,255,.7);--cglow:rgba(170,110,255,.5)}
+.face{position:absolute;inset:12px;border-radius:12px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:linear-gradient(160deg,var(--face))}
+.face::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 14px,rgba(255,255,255,.16) 14px 16px),radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 45%);mix-blend-mode:overlay;pointer-events:none}
+.top,.bot{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-weight:700;font-size:13px;color:var(--dk);background:var(--bar)}
+.gem{width:20px;height:20px;transform:rotate(45deg);border-radius:4px;background:linear-gradient(135deg,var(--gem));box-shadow:0 0 0 2px var(--dk)}
+.body{position:relative;z-index:1;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:8px;padding:10px 10px 8px;min-height:0}
+.art{position:relative;border-radius:8px;overflow:hidden;border:3px solid var(--dk);background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.15));display:grid;place-items:center;cursor:pointer;min-height:0}
+.art:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+.young .art img{object-position:48% 42%}.old .art img{object-position:44% 50%}
+.hint{position:relative;z-index:1;text-align:center;font-weight:700;font-size:13px;color:var(--dk);line-height:1.3}
+.hint b{display:block;font-size:30px;line-height:1}
+.art.has .hint,.art.has .rays{display:none}
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.3) 0 6deg,rgba(255,255,255,0) 6deg 18deg);animation:spin 24s linear infinite}
+.name{margin:0;padding:6px 10px;border-radius:8px;background:var(--dk);text-align:center;font:400 clamp(20px,6.4vw,26px)/1.05 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:0 0 12px var(--nglow)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{border-radius:8px;background:var(--stat);border:2px solid var(--dk);padding:4px 2px 5px;text-align:center;color:var(--dk)}
+.stat span{display:block;font-size:11px;font-weight:700;line-height:1.2}
+.stat strong{display:block;font:400 22px/1.05 Anton,Impact,sans-serif;font-variant-numeric:tabular-nums}
+.tag{background:var(--dk);border-radius:6px;padding:5px 9px 4px;line-height:1}
+.shiny{font:400 16px/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;background:linear-gradient(100deg,var(--shiny));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 3px var(--sglow));animation:shine 4s linear infinite}
+.flip{min-height:44px;padding:10px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.08);color:#fff;font:700 15px/1 Archivo,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.flip:hover{background:rgba(255,255,255,.16)}
+.flip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.flip svg{width:18px;height:18px}
+input[type=file]{display:none}
+@keyframes shine{to{background-position:-250% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rays,.shiny{animation:none}.card,.inner,body{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card">
+    <div class="inner">
+      <div class="side front young" aria-hidden="false">
+        <div class="face">
+          <div class="top"><span>Rare · Young</span><span class="gem" aria-hidden="true"></span></div>
+          <div class="body">
+            <div class="art" data-key="joseph-young-img" data-alt="Young Joseph Joestar" data-src="joseph-young.jpg" role="button" tabindex="0" aria-label="Add picture of young Joseph">
+              <div class="rays" aria-hidden="true"></div>
+              <div class="hint"><b>+</b>Tap to add image</div>
+            </div>
+            <h1 class="name">Joseph Joestar</h1>
+            <div class="stats">
+              <div class="stat"><span>ATK</span><strong>8</strong></div>
+              <div class="stat"><span>DEF</span><strong>6</strong></div>
+              <div class="stat"><span>SPD</span><strong>9</strong></div>
+              <div class="stat"><span>HP</span><strong>115</strong></div>
+            </div>
+          </div>
+          <div class="bot"><span>No. 004</span><span class="tag"><span class="shiny">Hamon</span></span></div>
+        </div>
+      </div>
+      <div class="side back old" aria-hidden="true">
+        <div class="face">
+          <div class="top"><span>Rare · Old</span><span class="gem" aria-hidden="true"></span></div>
+          <div class="body">
+            <div class="art" data-key="joseph-card-img" data-alt="Old Joseph Joestar" data-src="joseph-old.jpg" role="button" tabindex="-1" aria-label="Add picture of old Joseph">
+              <div class="rays" aria-hidden="true"></div>
+              <div class="hint"><b>+</b>Tap to add image</div>
+            </div>
+            <h2 class="name">Joseph Joestar</h2>
+            <div class="stats">
+              <div class="stat"><span>ATK</span><strong>7</strong></div>
+              <div class="stat"><span>DEF</span><strong>6</strong></div>
+              <div class="stat"><span>SPD</span><strong>7</strong></div>
+              <div class="stat"><span>HP</span><strong>100</strong></div>
+            </div>
+          </div>
+          <div class="bot"><span>No. 004</span><span class="tag"><span class="shiny">Hermit Purple</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<button class="flip" id="flip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg><span id="flipLabel">Flip to old Joseph</span></button>
+<input type="file" id="file" accept="image/*">
+<script>
+{
+  const c=document.getElementById('card');
+  const move=e=>{
+    const r=c.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+    c.style.setProperty('--ry',((x-.5)*18).toFixed(1)+'deg');
+    c.style.setProperty('--rx',((.5-y)*18).toFixed(1)+'deg');
+    c.style.setProperty('--mx',(x*100).toFixed(0)+'%');
+    c.style.setProperty('--my',(y*100).toFixed(0)+'%');
+  };
+  const reset=()=>{['--rx','--ry'].forEach(p=>c.style.setProperty(p,'0deg'));['--mx','--my'].forEach(p=>c.style.setProperty(p,'50%'))};
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerleave',reset);
+  document.addEventListener('pointerleave',reset);
+
+  const front=document.querySelector('.front'), back=document.querySelector('.back');
+  const btn=document.getElementById('flip'), lbl=document.getElementById('flipLabel');
+  const flip=()=>{
+    const on=c.classList.toggle('flipped');
+    document.body.classList.toggle('old',on);
+    front.setAttribute('aria-hidden',on);back.setAttribute('aria-hidden',!on);
+    front.querySelector('.art').tabIndex=on?-1:0;back.querySelector('.art').tabIndex=on?0:-1;
+    lbl.textContent=on?'Flip to young Joseph':'Flip to old Joseph';
+  };
+  btn.addEventListener('click',flip);
+  document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.target.closest('input'))flip()});
+
+  const file=document.getElementById('file');let target=null;
+  const show=(art,src)=>{art.querySelector('img')?.remove();const i=new Image();i.alt=art.dataset.alt;i.src=src;art.prepend(i);art.classList.add('has')};
+  const load=(art,f)=>{if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{show(art,r.result);try{localStorage.setItem(art.dataset.key,r.result)}catch(e){}};r.readAsDataURL(f)};
+  document.querySelectorAll('.art').forEach(art=>{
+    let saved=null;try{saved=localStorage.getItem(art.dataset.key)}catch(e){}show(art,saved||art.dataset.src);
+    const pick=()=>{target=art;file.value='';file.click()};
+    art.addEventListener('click',pick);
+    art.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}});
+    art.addEventListener('dragover',e=>e.preventDefault());
+    art.addEventListener('drop',e=>{e.preventDefault();load(art,e.dataTransfer.files[0])});
+  });
+  file.addEventListener('change',()=>{if(target)load(target,file.files[0])});
+}
+</script>
+</body>
+</html>
