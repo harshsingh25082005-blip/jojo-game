@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JoJo card game main menu</title>
-<meta name="claude:search" content="The title screen and main menu of a JoJo themed card battle game. An animated, realistic deep-space scene with a blue nebula, a glowing planet edge, tumbling asteroids, comets with long tails and shooting stars, plus the Stone Mask, a Stand Arrow and a spiked bomb drifting through, sits behind a chunky slanted pink-to-white JOJO's logo with a red italic subtitle and a pink and gold 'Click any button to start' prompt; any key or click opens a menu with Start game and Deck written large and italic directly on screen, game-menu style; Start game leads to a choice of Quickplay or 4 Stage Duel in the same style. Deck is a deck builder: all nine cards fill the top half and a seven-slot deck the bottom; click a card to add or remove it, double-click to zoom in on a tilting, shining close-up.">
+<title>Bizarre Duel</title>
+<meta name="description" content="A free JoJo fan card battler. Build a 7-card deck and duel the computer or anyone online.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bowlby+One&family=Kanit:ital,wght@0,400;0,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
@@ -48,10 +49,10 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
 .opt.on::after{transform:scaleX(1)}
 .opt.on::before{content:"";position:absolute;left:-.55em;top:50%;width:.32em;height:.32em;transform:translateY(-50%) rotate(45deg);background:var(--gold);box-shadow:0 0 14px var(--gold),0 0 30px var(--pink)}
 .sub{min-height:1.6em;margin-top:3vh;font-size:clamp(14px,1.8vw,18px);color:#d7c6ff;letter-spacing:.04em}
-.top{position:absolute;top:22px;left:0;right:0;font:italic 800 clamp(18px,3vw,28px)/1 Kanit,sans-serif;letter-spacing:.2em;color:#e9dcff;text-shadow:0 0 12px var(--vio)}
+.top{position:absolute;pointer-events:none;top:22px;left:0;right:0;font:italic 800 clamp(18px,3vw,28px)/1 Kanit,sans-serif;letter-spacing:.2em;color:#e9dcff;text-shadow:0 0 12px var(--vio)}
 #deck{justify-content:flex-start;padding:62px 16px 30px}
 #deck .top{top:20px}
-.backlink{position:absolute;top:8px;left:max(2vw,10px);font-size:clamp(26px,4vw,40px);padding:4px 14px 4px 30px}
+.backlink{position:absolute;z-index:3;top:8px;left:max(2vw,10px);font-size:clamp(26px,4vw,40px);padding:4px 14px 4px 30px}
 .half{width:100%;max-width:1240px;flex:1 1 0;display:flex;flex-direction:column;min-height:0}
 .hh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 10px;font:italic 800 clamp(16px,2vw,22px)/1.2 Kanit,sans-serif;color:#e9dcff;text-shadow:0 0 10px var(--vio);text-align:left}
 .hh small{font:400 13px/1.3 Kanit,sans-serif;color:#cdbdf0;text-shadow:none}
@@ -96,6 +97,19 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
 .opt.on{filter:drop-shadow(0 2px 0 #5a1236) drop-shadow(0 0 3px #5a1236) drop-shadow(0 0 22px #ffd36baa)}
 .hint,.sub,.top,.hh{text-shadow:0 1px 2px #0a1a3acc,0 0 10px #0a1a3a88!important;color:#fff!important}
 #deck{background:linear-gradient(#01030c44,#01030c88)}
+#battle{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#07030c}
+#battle[hidden]{display:none}
+/* move list with damage numbers, shown next to a zoomed card (the battle buttons don't show damage) */
+#zoom{overflow:auto}
+.zrow{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,48px);flex-wrap:wrap;max-width:min(1100px,96vw)}
+#zinfo{width:min(430px,90vw);display:grid;gap:10px;color:#f3e9ff;font:14px/1.45 Archivo,system-ui,sans-serif}
+#zinfo h4{margin:0;font:400 clamp(20px,2.6vw,28px)/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);text-shadow:0 0 14px var(--pink)}
+#zinfo .mv{padding:10px 12px;border-radius:10px;background:#140a30cc;border:1px solid #ffffff2a;box-shadow:0 0 18px #0008}
+#zinfo .mv b{display:block;font:400 18px/1.1 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+#zinfo .mv i{font-style:normal;font-weight:700;color:var(--gold)}
+#zinfo .dmg{display:block;margin-top:3px;font-weight:700;color:#ffd0e6}
+#zinfo small{opacity:.75}
+
 </style>
 </head>
 <body>
@@ -111,7 +125,7 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
 <section class="stage off" id="menu" aria-label="Main menu">
   <div class="top">Main menu</div>
   <nav id="nav">
-    <a class="opt" href="#mode" data-sub="Choose Quickplay or a 4 Stage Duel">Start game</a>
+    <a class="opt" href="#mode" data-sub="Choose Quickplay, a 4 Stage Duel or Multiplayer">Start game</a>
     <a class="opt" href="#deck" data-sub="Build your seven-card deck">Deck</a>
   </nav>
   <div class="sub" id="sub"></div>
@@ -122,8 +136,9 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
   <a class="opt backlink" href="#menu" id="mback">Back</a>
   <div class="top">Choose a mode</div>
   <nav id="modenav">
-    <a class="opt" href="https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz#quick" target="_blank" rel="noopener" data-sub="One fighter against one rival">Quickplay</a>
-    <a class="opt" href="https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz#duel" target="_blank" rel="noopener" data-sub="Your 7-card deck: three tag stages, then a buffed final">4 Stage Duel</a>
+    <a class="opt" href="#play" data-sub="One fighter against one rival">Quickplay</a>
+    <a class="opt" href="#play" data-sub="Your 7-card deck: three tag stages, then a buffed final">4 Stage Duel</a>
+    <a class="opt" href="#play" data-sub="Host a room with a random code, or join a friend's room">Multiplayer</a>
   </nav>
   <div class="sub" id="msub"></div>
   <div class="hint">↑ ↓ to choose · Enter to confirm · Esc to go back</div>
@@ -133,7 +148,7 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
   <a class="opt backlink" href="#menu" id="back">Back</a>
   <div class="top">Deck</div>
   <div class="half">
-    <div class="hh"><span>All cards</span><small>Click to add to your deck · double-click to zoom</small></div>
+    <div class="hh"><span>All cards</span><small>Click to add to your deck · double-click to zoom and see its moves and damage</small></div>
     <div class="row" id="col"></div>
   </div>
   <div class="half mine">
@@ -143,9 +158,11 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2vh}
   <div class="hint">Arrows to move · Enter adds or removes · Z zooms · Esc goes back</div>
 </section>
 
+<iframe id="battle" title="Battle" hidden></iframe>
+
 <div id="zoom" aria-hidden="true">
-  <div class="big" id="big"></div>
-  <div class="zact"><a class="opt" href="#" id="zAdd">Add to deck</a><a class="opt" href="#" id="zOpen" target="_blank" rel="noopener">Open full card</a><a class="opt" href="#" id="zClose">Close</a></div>
+  <div class="zrow"><div class="big" id="big"></div><div id="zinfo"></div></div>
+  <div class="zact"><a class="opt" href="#" id="zAdd">Add to deck</a><a class="opt" href="#" id="zClose">Close</a></div>
 </div>
 
 <script>
@@ -159,13 +176,44 @@ const CARDS=[
  ["006","Giorno Giovanna","Gold Experience","giorno.jpg","#ff6f9f","#f2c14e","DQwCqvS9rbpLkosJpcc8Nj"],
  ["007","Jolyne Cujoh","Stone Free","jolyne.jpg","#22c98a","#5ff3ff","WeADykHsS7srhDrqASXNjv"],
  ["008","Johnny Joestar","Tusk","johnny.jpg","#3b4fa8","#c7b8ff","UGuYqVz7jTehRA9LyU4nhV"],
- ["009","Josuke Higashikata","Soft & Wet","gappy.jpg","#3fa0ff","#ff8fc8","Ta8b6MeeZQrhuC6QjpSYYv"]];
+ ["009","Josuke Higashikata","Soft & Wet","gappy.jpg","#3fa0ff","#ff8fc8","Ta8b6MeeZQrhuC6QjpSYYv"],
+ ["014","Noriaki Kakyoin","Hierophant Green","kakyoin.jpg","#1fbf6a","#d92b4a","SjEy5w6WsReh2HBjKYtKkk"],
+ ["016","Iggy","The Fool","iggy.jpg","#d9b26a","#3fb8c9","HoZ73AseS3K3MmFxuGRDEo"],
+ ["017","Okuyasu Nijimura","The Hand","okuyasu.jpg","#3b6bd9","#ffd23b","AVJTpuVjTr1DGZXVWv9q8z"],
+ ["019","Rohan Kishibe","Heaven's Door","rohan.jpg","#2fd1b0","#ff6ba8","Q5RV67o2kZkuTE759CevdW"],
+ ["023","Leone Abbacchio","Moody Blues","abbacchio.jpg","#8a6bd1","#c9b8ff","Qw5xf8d8RZUBYdynHYi9LS"],
+ ["030","Gyro Zeppeli","Ball Breaker","gyro.jpg","#3bb85b","#ffd23b","K7HmRvYzBW3EmFn4StcEJq"],
+ ["031","Diego Brando","Scary Monsters","diego.jpg","#e0a020","#3fa86a","NN7tjjHe4UjX4kWQKvHNyr"]];
 const $=s=>document.querySelector(s);
 const byNo=n=>CARDS.find(c=>c[0]===n);
+/* what each card's moves do, with damage numbers (the battle itself only shows the effects) */
+const ATK={'001':9,'002':8,'003':8,'004':8,'005':9,'006':8,'007':8,'008':9,'009':7,'014':8,'016':9,'017':9,'019':7,'023':8,'030':8,'031':8};
+const MOVES={
+ '001':[['Ora Rush',10,'4 hits of 9-11 each (about 40 in all)','Ignores Guard.']],
+ '002':[['Time Stop',7,'30 damage (45 in the final)','Guard halves it. The rival loses its next turn.']],
+ '003':[['Hamon Lightning',6,'3 strikes of 12-16 each','']],
+ '004':[['Hamon Strike',5,'One hit of 32-40, minus the rival\'s DEF',''],['Flip to Old Joseph',10,'No damage','Once per battle: becomes old Joseph and gains 30 HP.'],['Hermit Purple (old Joseph)',5,'20-25 damage (30-38 in the final)','Fatigue for 3 turns: the rival\'s damage drops to 35% and its Guard blocks only 40%.']],
+ '005':[['Boulder Restore',6,'One hit of 45-51, minus the rival\'s DEF','']],
+ '006':[['Gold Experience',5,'5 hits of 8-10 each (about 45 in all)',''],['Gold Experience Requiem',10,'No damage','For the rival\'s next 2 turns, any card that attacks Giorno dies instantly.']],
+ '007':[['String Lash',5,'4 lashes of 9-12 each','']],
+ '008':[['Nail Shot (Act 1-3)',4,'10 nails of 3 each (30 in all)','Ignores Guard.'],['Tusk Act 4',7,'One hit of 54-60','Ignores Guard.']],
+ '009':[['Bubble Barrage',6,'6 bubbles of 7-9 each (about 48 in all)','Ignores Guard and never misses.']],
+ '014':[['Emerald Splash',5,'20 emeralds of 2 each (up to 40)','Each can be dodged; Guard halves each one.']],
+ '016':[['Sandstorm',6,'3 blasts of 11-14 each','Ignores Guard. The rival is blinded for 2 turns. Passive: 55% of hits on Iggy miss.']],
+ '017':[['The Hand',6,'One punch of 33-39','Ignores Guard.']],
+ '019':[['Heaven\'s Door',6,'No direct damage','Rewrite the rival for the stage: ATK, DEF or SPD -80%, or cut its current HP in half.']],
+ '023':[['Moody Blues',3,'No damage (4 energy in the final)','Moody Blues replays the rival\'s last attack to study it (its basic Attack if it hasn\'t attacked yet). 2 replays of the same attack = learned: from then on Abbacchio blocks that attack 90% of the time, for the rest of the stage. Normal Attacks and ultimates can both be learned.']],
+ '030':[['Golden Spin',6,'One hit of 22-26, then 5 after each of the rival\'s next 3 moves (8 in the final)','The Spin also makes the rival\'s attacks 30% weaker.']],
+ '031':[['Scary Monsters',5,'One bite of 20-24, then 3 bleed every turn (5 in the final)','Guard halves the bite. If the rival can\'t beat Diego within 7 turns (10 in the final), it is destroyed.']]};
+const movesHTML=n=>{const c=byNo(n),a=ATK[n]||8,m=MOVES[n]||[];
+ return `<h4>${c[1]} · moves</h4>
+  <div class="mv"><b>Attack <i>· 1 energy</i></b><span class="dmg">${a*3}-${a*3+6} minus the rival's DEF (about ${a*3+3-7} on most cards)</span><small>12% chance of a critical hit for 1.5x. Can be dodged.</small></div>
+  ${m.map(([nm,cost,dmg,note])=>`<div class="mv"><b>${nm} <i>· ${cost} energy</i></b><span class="dmg">${dmg}</span>${note?`<small>${note}</small>`:''}</div>`).join('')}
+  <small>In the final stage cards are buffed: ATK x1.5, so most hits do more.</small>`};
+
 const KEY='jojoDeck';let deck=[];
 try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))deck=[...new Set(v)].filter(byNo).slice(0,7)}catch(e){}
-const BATTLE='https://claude.ai/artifact/PWT6NeJq1DL9bGnQFPfYSz';
-const linkStart=()=>{const a=document.querySelectorAll('#modenav .opt')[1];if(a)a.href=BATTLE+(deck.length?'#deck-'+deck.join('-'):'#duel')};
+const linkStart=()=>{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(deck))}catch(e){}linkStart()};
 linkStart();
 const cardHTML=(c,w,cls='')=>{const[n,name,st,img,a,b]=c;return `<button type="button" class="card${cls}" data-n="${n}" data-w="${w}" style="--a:${a};--b:${b}" aria-label="${name}, ${st}">
@@ -217,7 +265,7 @@ const fit=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.width=base.width=Math.roun
  tw=Array.from({length:Math.round(innerWidth*innerHeight/6000)},()=>({x:R()*W,y:R()*H,r:(.6+R()*1.1)*D,t:R()*6.28,s:.6+R()*1.8,c:COLS[R()*4|0]}));
  rocks=Array.from({length:innerWidth<600?7:13},()=>newRock(true)).sort((a,b)=>a.z-b.z)};
 const ro=new ResizeObserver(fit);ro.observe(document.body);fit();
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playing=false;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const spawnComet=()=>{const fromLeft=R()<.5,ang=(fromLeft?0:Math.PI)+(R()*.5+.15)*(fromLeft?1:-1),sp=(90+R()*90)*D;
  const first=!comets.length&&!nextComet;comets.push({x:first?W*(fromLeft?.15:.85):fromLeft?-80*D:W+80*D,y:first?H*.12:R()*H*.6,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,L:(220+R()*260)*D,s:(2.2+R()*1.6)*D,bits:[]})};
 const tail=(x,y,dx,dy,L,w,c0,c1)=>{const ex=x-dx*L,ey=y-dy*L,nx=-dy,ny=dx;const g=cx.createLinearGradient(x,y,ex,ey);g.addColorStop(0,c0);g.addColorStop(1,c1);
@@ -251,7 +299,7 @@ const spawn=(o,first)=>{o.z=.35+Math.random()*.65;const ang=Math.random()*6.28,s
  o.el.style.filter=`blur(${((1-o.z)*2.6).toFixed(1)}px) brightness(${(.55+.45*o.z).toFixed(2)}) drop-shadow(0 0 ${Math.round(8+16*o.z)}px rgba(90,160,255,.6))`};
 const relics=RELICS.map(([src,b])=>{const el=new Image();el.src=src;el.alt='';el.decoding='async';box.appendChild(el);const o={el,base:b};spawn(o,true);return o});
 let last=0;
-const frame=t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;
+const frame=t=>{if(playing){last=t;requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-last)/1000||0);last=t;
  drawScene(t,dt);
  for(const o of relics){o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.upright?Math.sin(o.tilt*.8)*o.vr*dt*.4:o.vr*dt;o.tilt+=dt*.5;const m=o.base*o.z*1.3;
   if(o.x<-m*1.5||o.x>innerWidth+m||o.y<-m*1.5||o.y>innerHeight+m)spawn(o,false);
@@ -281,7 +329,7 @@ const toggle=(n,w)=>{const c=byNo(n);if(w==='deck'||deck.includes(n)){deck=deck.
  else if(deck.length>=7){say('Your deck is full: take a card out first');return}
  else{deck.push(n);popped=n;say(c[1]+' joined your deck')}save();render()};
 let zn=null;
-const zoom=n=>{zn=n;const c=byNo(n);$('#big').innerHTML=cardHTML(c,'zoom');$('#zOpen').href='https://claude.ai/artifact/'+c[6];
+const zoom=n=>{zn=n;const c=byNo(n);$('#big').innerHTML=cardHTML(c,'zoom');$('#zinfo').innerHTML=movesHTML(n);
  $('#zAdd').textContent=deck.includes(n)?'Remove from deck':'Add to deck';$('#zoom').classList.add('show');$('#zoom').setAttribute('aria-hidden','false')};
 const unzoom=()=>{zn=null;$('#zoom').classList.remove('show');$('#zoom').setAttribute('aria-hidden','true')};
 let pend=null;
@@ -300,11 +348,70 @@ $('#zAdd').addEventListener('click',e=>{e.preventDefault();if(zn){const n=zn;tog
 opts.forEach((o,k)=>o.addEventListener('mouseenter',()=>focusOpt(k)));
 opts[1].addEventListener('click',e=>{e.preventDefault();show('deck')});
 opts[0].addEventListener('click',e=>{e.preventDefault();show('mode')});
+/* battle: runs battle.html in a full-screen frame over the menu */
+const bf=$('#battle');
+const play=h=>{playing=true;screen='play';unzoom();bf.src='battle.html#'+h;bf.hidden=false;
+ for(const s of document.querySelectorAll('.stage'))s.classList.add('off');
+ try{history.replaceState(null,'','#'+(h==='quick'||h==='online'?h:'duel'))}catch(e){}
+ bf.onload=()=>{try{bf.contentWindow.focus()}catch(e){}}};
+const quit=to=>{roomLeave();playing=false;bf.hidden=true;bf.removeAttribute('src');bf.onload=null;
+ try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))deck=[...new Set(v)].filter(byNo).slice(0,7)}catch(e){}
+ show(to==='deck'?'deck':'menu')};
+addEventListener('message',e=>{const d=e.data;if(e.source!==bf.contentWindow||!d)return;if(d.jojo==='go')quit(d.to);else if(d.jojo==='room')roomOp(d)});
+/* multiplayer rooms: this page holds the connection to the Bizarre Duel game server and relays it to the battle frame.
+   The server keeps each room (two players), stamps every move with fresh dice, and calls a match off if the screens disagree. */
+const toBattle=m=>{try{bf.contentWindow&&bf.contentWindow.postMessage({jojo:'room',...m},'*')}catch(e){}};
+const WS_BASE=(location.protocol==='https:'?'wss://':'ws://')+location.host;
+let ws=null,room=null,roomSeq=0,mws=null;
+const wsSend=(w,o)=>{if(w&&w.readyState===1){w.send(JSON.stringify(o));return true}return false};
+const matchStop=()=>{if(mws){const w=mws;mws=null;try{w.close(1000)}catch(e){}}};
+const roomLeave=()=>{roomSeq++;matchStop();room=null;if(ws){const w=ws;ws=null;wsSend(w,{t:'leave'});try{w.close(1000)}catch(e){}}};
+function roomJoin(name,role){
+ roomLeave();const my=roomSeq,m=/^jojo-([a-z0-9]{5})$/.exec(name);
+ if(!m||(role!=='host'&&role!=='guest'))return toBattle({ev:'status',ok:false,why:'invalid'});
+ room={code:m[1].toUpperCase(),role,token:'',tries:0,ok:false,dead:false,mine:{}};roomConnect(my);
+}
+function roomConnect(my){
+ const R=room;let w;
+ try{w=new WebSocket(`${WS_BASE}/ws/room/${R.code}?role=${R.role}&token=${encodeURIComponent(R.token)}`)}catch(e){return toBattle({ev:'status',ok:false,why:'error'})}
+ ws=w;
+ w.onmessage=e=>{if(my!==roomSeq||ws!==w)return;let d;try{d=JSON.parse(e.data)}catch(x){return}
+  if(d.t==='welcome'){const resumed=!!R.token&&d.resumed;R.token=d.token;R.tries=0;
+   if(resumed&&Object.keys(R.mine).length)wsSend(w,{t:'presence',patch:R.mine})}  /* back after a blip: resend what this player had published */
+  else if(d.t==='status'){if(d.ok){if(!R.ok){R.ok=true;toBattle({ev:'status',ok:true})}}else{R.dead=true;toBattle({ev:'status',ok:false,why:d.why})}}
+  else if(d.t==='peers'&&Array.isArray(d.peers))toBattle({ev:'peers',peers:d.peers});
+  else if(d.t==='void')toBattle({ev:'void',why:d.why})};
+ w.onclose=()=>{if(my!==roomSeq||ws!==w||R.dead)return;
+  if(R.token&&R.tries<10){R.tries++;setTimeout(()=>{if(my===roomSeq)roomConnect(my)},Math.min(3000,300*R.tries))}
+  else toBattle({ev:'status',ok:false,why:R.ok?'lost':'error'})};
+}
+function roomPresence(patch){
+ if(!room)return;for(const k in patch){if(patch[k]===null)delete room.mine[k];else room.mine[k]=patch[k]}
+ wsSend(ws,{t:'presence',patch});
+}
+function matchFind(){
+ roomLeave();const my=roomSeq;let w;
+ try{w=new WebSocket(WS_BASE+'/ws/match')}catch(e){return toBattle({ev:'matchfail'})}
+ mws=w;let got=false;
+ w.onmessage=e=>{if(my!==roomSeq||mws!==w)return;let d;try{d=JSON.parse(e.data)}catch(x){return}
+  if(d.t==='matched'){got=true;mws=null;try{w.close(1000)}catch(x){}toBattle({ev:'matched',code:d.code,role:d.role})}};
+ w.onclose=()=>{if(my!==roomSeq||mws!==w||got)return;mws=null;toBattle({ev:'matchfail'})};
+}
+function roomOp(d){
+ if(d.op==='join'&&typeof d.name==='string')roomJoin(d.name,d.role);
+ else if(d.op==='leave')roomLeave();
+ else if(d.op==='match')matchFind();
+ else if(d.op==='matchCancel')roomLeave();
+ else if(d.op==='presence'&&d.patch&&typeof d.patch==='object')roomPresence(d.patch);
+}
+mopts[0].addEventListener('click',e=>{e.preventDefault();play('quick')});
+mopts[1].addEventListener('click',e=>{e.preventDefault();play(deck.length?'deck-'+deck.join('-'):'duel')});
+mopts[2].addEventListener('click',e=>{e.preventDefault();play('online')});
 mopts.forEach((o,k)=>o.addEventListener('mouseenter',()=>focusM(k)));
 $('#mback').addEventListener('click',e=>{e.preventDefault();show('menu')});
 $('#back').addEventListener('click',e=>{e.preventDefault();show('menu')});
 $('#title').addEventListener('pointerdown',()=>{if(screen==='title')show('menu')});
-addEventListener('keydown',e=>{const k=e.key;
+addEventListener('keydown',e=>{const k=e.key;if(screen==='play')return;
  if(screen==='title'){if(!['Shift','Control','Alt','Meta','Tab'].includes(k)){e.preventDefault();show('menu')}return}
  if(screen==='menu'){
   if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();focusOpt(sel-1)}
@@ -326,8 +433,8 @@ addEventListener('keydown',e=>{const k=e.key;
   else if(k==='Enter'||k===' '){e.preventDefault();if(zone==='back')return show('menu');const el=zoneEls(zone)[idx];if(el){toggle(el.dataset.n,el.dataset.w);mark(true)}}
   else if(k==='z'||k==='Z'){const el=zoneEls(zone)[idx];if(el&&zone!=='back')zoom(el.dataset.n)}
   else if(k==='Escape'||k==='Backspace'){show('menu')}}});
-const start=location.hash.slice(1);if(start==='menu'||start==='deck'||start==='mode')show(start);
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h==='menu'||h==='deck'||h==='mode')&&h!==screen)show(h)});
+const start=location.hash.slice(1);if(start==='menu'||start==='deck'||start==='mode')show(start);else if(start==='quick'||start==='online')play(start);else if(start==='duel')mopts[1].click();
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h==='menu'||h==='deck'||h==='mode')&&h!==screen){if(playing)quit(h);else show(h)}});
 }
 </script>
 </body>

@@ -1,0 +1,15 @@
+{
+  // Bizarre Duel: the website (public/) and the game server (src/) deploy together as one Cloudflare Worker.
+  "name": "bizarreduel",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // the website files are bundled into the Worker (see src/assets.js)
+  "rules": [ { "type": "Data", "globs": ["**/*.jpg", "**/*.webp", "**/*.png"] }, { "type": "Text", "globs": ["**/*.html"] } ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LOBBY", "class_name": "Lobby" }
+    ]
+  },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] } ]
+}
