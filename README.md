@@ -48,16 +48,16 @@ Things worth checking: the title screen, deck builder, Quickplay, 4 Stage Duel, 
    ```
    npm run deploy
    ```
-   It prints your game's address, like `https://bizarreduel.<your-name>.workers.dev`. That address already works for everyone, multiplayer included.
+   It prints your game's address, like `https://play.<your-name>.workers.dev`. That address already works for everyone, multiplayer included.
 
-The live game is at https://bizarreduel.harshsingh25082005.workers.dev
+The live game is at https://play.bizarreduel.workers.dev
 
 Every time you change something, run `npm run deploy` again. It replaces the live version in a few seconds.
 
 ### Use bizarreduel.com (about $10.50 a year)
 
 1. In the Cloudflare dashboard: **Domain Registration > Register Domains**, search `bizarreduel.com`, and buy it. Cloudflare sells at cost and renews at the same price.
-2. Go to **Workers & Pages > bizarreduel > Settings > Domains & Routes > Add > Custom domain**, type `bizarreduel.com`, and save. Do the same for `www.bizarreduel.com` if you like.
+2. Go to **Workers & Pages > play > Settings > Domains & Routes > Add > Custom domain**, type `bizarreduel.com`, and save. Do the same for `www.bizarreduel.com` if you like.
 3. After a few minutes, https://bizarreduel.com opens the game.
 
 ### What's free

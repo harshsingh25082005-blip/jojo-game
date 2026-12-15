@@ -1,6 +1,6 @@
 {
   // Bizarre Duel: the website (public/) and the game server (src/) deploy together as one Cloudflare Worker.
-  "name": "bizarreduel",
+  "name": "play",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   // the website files are bundled into the Worker (see src/assets.js)
